@@ -21,7 +21,8 @@ A reliable kitchen operating system for independent restaurants, hotels, and cen
 9. Reports — margin, theoretical vs actual usage, stock valuation, waste and productivity
 
 ## Release sequence
-- 0.1 Foundation: navigation, design system, dashboard shell
+- 0.1 Foundation: navigation, design system, dashboard shell — complete
+- 0.2 Master data: ingredient entity, local persistence, create/search/delete, conversion validation — initial implementation complete
 - 0.2 Master data: ingredients, units, categories, suppliers
 - 0.3 Recipes and costing engine
 - 0.4 Inventory ledger and stock count
