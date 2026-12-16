@@ -28,6 +28,8 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
+                // Robolectric plus Compose needs more than the 512 MB default.
+                it.maxHeapSize = "2g"
                 it.testLogging {
                     exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
                 }
