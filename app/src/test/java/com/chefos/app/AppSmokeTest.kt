@@ -1,0 +1,45 @@
+package com.chefos.app
+
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp")
+class AppSmokeTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test fun everySectionOpens() {
+        fun see(text: String) = compose.onNodeWithText(text).assertExists()
+        fun tap(text: String) = compose.onNodeWithText(text).performClick()
+        fun nav(name: String) = compose.onNodeWithTag("nav_$name").performClick()
+
+        see("Kitchen overview")
+        nav("Recipes")
+        see("COSTING")
+        nav("Inventory")
+        tap("+  Tambah bahan baku")
+        see("Bahan baku baru")
+        tap("Batal")
+        tap("Stok")
+        see("INVENTORY")
+        tap("Pembelian")
+        see("PURCHASING")
+        nav("Tasks")
+        see("TEAM")
+        tap("Produksi")
+        see("PRODUCTION")
+        tap("Safety")
+        see("FOOD SAFETY")
+        tap("Waste")
+        see("LOSS")
+        nav("Reports")
+        see("Ringkasan")
+    }
+}

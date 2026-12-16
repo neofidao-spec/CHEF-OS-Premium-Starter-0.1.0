@@ -1,0 +1,129 @@
+package com.chefos.app.ui.screens
+
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import com.chefos.app.data.*
+import com.chefos.app.domain.common.Input
+import com.chefos.app.ui.components.*
+import com.chefos.app.ui.theme.Negative
+
+@Composable
+fun PurchasingScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
+    val suppliers = rememberList(repo) { repo.kitchen.observeSuppliers() }
+    val orders = rememberList(repo) { repo.kitchen.observeOrders() }
+    val lines = rememberList(repo) { repo.kitchen.observeOrderLines() }
+    val ingredients = rememberList(repo) { repo.ingredients.observeAll() }
+    var addingSupplier by remember { mutableStateOf(false) }
+    var addingOrder by remember { mutableStateOf(false) }
+    var receiving by remember { mutableStateOf<PurchaseOrderLineEntity?>(null) }
+    var cancelling by remember { mutableStateOf<PurchaseOrderEntity?>(null) }
+
+    ScreenList(modifier) {
+        item { Header("PURCHASING", "Orders", "${suppliers.size} supplier • ${orders.count { it.status == OrderStatus.OPEN }} PO terbuka") }
+        item { PrimaryButton("+  Tambah supplier") { addingSupplier = true } }
+        item { PrimaryButton("+  Buat purchase order", enabled = suppliers.isNotEmpty() && ingredients.isNotEmpty()) { addingOrder = true } }
+        if (orders.isEmpty()) item { EmptyState("Belum ada pesanan. Perlu minimal satu supplier dan satu bahan.") }
+        items(orders, key = { it.id }) { order ->
+            val own = lines.filter { it.orderId == order.id }
+            InfoCard(
+                title = "PO-${order.id} • ${suppliers.firstOrNull { it.id == order.supplierId }?.name ?: ""}",
+                lines = listOf(
+                    formatTime(order.createdAtEpochMillis),
+                    "Total ${Input.rupiah(own.sumOf { it.quantity * it.pricePerUnitRupiah })}"
+                ),
+                badge = order.status
+            ) {
+                if (order.status == OrderStatus.OPEN) TextButton(onClick = { cancelling = order }) { Text("Batalkan", color = Negative) }
+            }
+            own.forEach { line ->
+                val item = ingredients.firstOrNull { it.id == line.ingredientId }
+                InfoCard(
+                    title = item?.name ?: "",
+                    lines = listOf("Diterima ${Input.quantity(line.receivedQuantity)} / ${Input.quantity(line.quantity)} ${item?.purchaseUnit}")
+                ) {
+                    if (order.status == OrderStatus.OPEN && line.receivedQuantity < line.quantity) {
+                        TextButton(onClick = { receiving = line }) { Text("Terima barang") }
+                    }
+                }
+            }
+        }
+    }
+
+    if (addingSupplier) {
+        var name by remember { mutableStateOf("") }
+        var phone by remember { mutableStateOf("") }
+        FormDialog("Supplier baru", { addingSupplier = false }, { repo.addSupplier(name, phone) }) {
+            Field(name, { name = it }, "Nama supplier")
+            Field(phone, { phone = it }, "Telepon (opsional)")
+        }
+    }
+    if (addingOrder) OrderDialog(repo, suppliers, ingredients) { addingOrder = false }
+    receiving?.let { line ->
+        val item = ingredients.firstOrNull { it.id == line.ingredientId }
+        var quantity by remember { mutableStateOf(Input.editable(line.quantity - line.receivedQuantity)) }
+        var expiry by remember { mutableStateOf("") }
+        FormDialog("Terima ${item?.name}", { receiving = null }, {
+            repo.receive(line.id, Input.positive(quantity, "Jumlah"), Input.epochDay(expiry))
+        }) {
+            Field(quantity, { quantity = it }, "Jumlah diterima (${item?.purchaseUnit})", number = true)
+            Field(expiry, { expiry = it }, "Kedaluwarsa yyyy-mm-dd (opsional)")
+        }
+    }
+    cancelling?.let { order ->
+        ConfirmDialog("Batalkan PO-${order.id}", "Sisa barang tidak akan bisa diterima.", { cancelling = null }) {
+            repo.cancelOrder(order.id)
+        }
+    }
+}
+
+@Composable
+private fun OrderDialog(
+    repo: KitchenRepository,
+    suppliers: List<SupplierEntity>,
+    ingredients: List<IngredientEntity>,
+    onDismiss: () -> Unit
+) {
+    var supplier by remember { mutableStateOf<SupplierEntity?>(null) }
+    var lines by remember { mutableStateOf(emptyList<OrderLineDraft>()) }
+    var selected by remember { mutableStateOf<IngredientEntity?>(null) }
+    var quantity by remember { mutableStateOf("") }
+    var price by remember { mutableStateOf("") }
+    var lineError by remember { mutableStateOf<String?>(null) }
+
+    FormDialog("Purchase order", onDismiss, {
+        require(quantity.isBlank()) { "Tekan \"Tambah ke PO\" atau kosongkan jumlah." }
+        repo.createOrder(requireNotNull(supplier) { "Pilih supplier." }.id, lines)
+    }) {
+        Picker("Supplier", suppliers, supplier, { it.name }) { supplier = it }
+        lines.forEachIndexed { index, line ->
+            val item = ingredients.firstOrNull { it.id == line.ingredientId }
+            TextButton(onClick = { lines = lines.filterIndexed { i, _ -> i != index } }) {
+                Text("✕ ${item?.name}: ${Input.quantity(line.quantity)} ${item?.purchaseUnit}")
+            }
+        }
+        Picker("Bahan", ingredients, selected, { it.name }) {
+            selected = it
+            price = it.purchasePriceRupiah.toString()
+        }
+        Field(quantity, { quantity = it }, "Jumlah (${selected?.purchaseUnit ?: "unit beli"})", number = true)
+        Field(price, { price = it.filter(Char::isDigit) }, "Harga per unit beli (Rp)", number = true)
+        lineError?.let { Text(it, color = Negative) }
+        TextButton(onClick = {
+            val item = selected
+            val amount = Input.decimal(quantity)
+            val unitPrice = price.toLongOrNull()
+            if (item == null || amount == null || amount <= 0 || unitPrice == null) {
+                lineError = "Pilih bahan, isi jumlah dan harga."
+            } else {
+                lines = lines + OrderLineDraft(item.id, amount, unitPrice)
+                selected = null
+                quantity = ""
+                price = ""
+                lineError = null
+            }
+        }) { Text("Tambah ke PO") }
+    }
+}

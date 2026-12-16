@@ -8,7 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,7 +27,7 @@ fun ChefBottomBar(selected: String, onSelect: (String) -> Unit) {
         items.forEach { (name, symbol) ->
             val active = selected == name
             Column(
-                Modifier.weight(1f).clickable { onSelect(name) }.padding(vertical = 4.dp),
+                Modifier.weight(1f).testTag("nav_$name").clickable { onSelect(name) }.padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(symbol, color = if (active) Champagne else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 20.sp)

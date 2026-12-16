@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Chef hat -->
+    <path
+        android:fillColor="#D6B779"
+        android:pathData="M39,62 C30,60 29,46 40,44 C40,32 56,28 61,37 C70,33 80,40 77,50 C76,57 72,61 69,62 L69,68 L39,68 Z M39,72 L69,72 L69,77 L39,77 Z" />
+</vector>

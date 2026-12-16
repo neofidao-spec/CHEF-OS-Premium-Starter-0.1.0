@@ -1,64 +1,90 @@
 package com.chefos.app.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.chefos.app.ui.components.MetricCard
+import com.chefos.app.data.KitchenRepository
+import com.chefos.app.data.Summaries
+import com.chefos.app.domain.common.Input
+import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.*
 
 @Composable
-fun DashboardScreen(ingredientCount: Int, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Spacer(Modifier.height(26.dp))
-        Text("CHEF OS", color = Champagne, fontSize = 12.sp, letterSpacing = 3.sp)
-        Spacer(Modifier.height(5.dp))
-        Text("Kitchen overview", color = TextPrimary, fontSize = 26.sp)
-        Text("Executive command center", color = TextMuted, fontSize = 12.sp)
-        Spacer(Modifier.height(28.dp))
-        Text("MASTER DATA", color = TextMuted, fontSize = 10.sp, letterSpacing = 2.sp)
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MetricCard("Ingredients", ingredientCount.toString(), "Saved on this device", true, Modifier.weight(1f))
-            MetricCard("Recipes", "—", "Not configured yet", true, Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MetricCard("Food cost", "—", "Needs recipe & sales data", true, Modifier.weight(1f))
-            MetricCard("Stock value", "—", "Needs stock movements", true, Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(28.dp))
-        Text("NEXT OPERATIONAL STEPS", color = TextMuted, fontSize = 10.sp, letterSpacing = 1.8.sp)
-        Spacer(Modifier.height(12.dp))
-        DashboardStep("01", "Build ingredient master", "Add ingredients, categories, units and purchase prices.", ingredientCount > 0)
-        DashboardStep("02", "Create standard recipes", "Connect ingredients to yield, portions and recipe cost.", false)
-        DashboardStep("03", "Set up inventory", "Record opening stock, batches and stock movements.", false)
-        DashboardStep("04", "Track kitchen performance", "Use real purchasing, sales, labour and waste data.", false)
-        Spacer(Modifier.height(20.dp))
-        Text("All financial KPIs will remain blank until real operational data is recorded.", color = TextMuted, fontSize = 11.sp)
-    }
-}
+fun DashboardScreen(
+    repo: KitchenRepository,
+    actor: String,
+    onActorChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val ingredients = rememberList(repo) { repo.ingredients.observeAll() }
+    val recipes = rememberList(repo) { repo.kitchen.observeRecipes() }
+    val items = rememberList(repo) { repo.kitchen.observeRecipeItems() }
+    val batches = rememberList(repo) { repo.kitchen.observeBatches() }
+    val movements = rememberList(repo) { repo.kitchen.observeMovements(1) }
+    val byId = ingredients.associateBy { it.id }
+    val foodCosts = recipes.mapNotNull { Summaries.recipeCost(it, items, byId)?.foodCostPercent?.toDouble() }
+    var editingActor by remember { mutableStateOf(false) }
 
-@Composable
-private fun DashboardStep(number: String, title: String, detail: String, complete: Boolean) {
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp))
-            .background(Panel).padding(14.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(number, color = Champagne, fontSize = 12.sp)
-        Spacer(Modifier.width(13.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = TextPrimary, fontSize = 13.sp)
-            Spacer(Modifier.height(4.dp))
-            Text(detail, color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp)
+    ScreenList(modifier) {
+        item {
+            Column {
+                Text("CHEF OS", color = Champagne, fontSize = 12.sp, letterSpacing = 3.sp)
+                Text("Kitchen overview", color = TextPrimary, fontSize = 26.sp)
+                Text("Executive command center", color = TextMuted, fontSize = 12.sp)
+            }
         }
-        Text(if (complete) "DONE" else "NEXT", color = if (complete) Positive else TextMuted, fontSize = 9.sp)
+        item {
+            TextButton(onClick = { editingActor = true }) {
+                Text(if (actor.isBlank()) "⚠ Isi nama petugas untuk mulai mencatat" else "Petugas: $actor (ubah)")
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricCard("Ingredients", ingredients.size.toString(), "Saved on this device", true, Modifier.weight(1f))
+                MetricCard("Recipes", recipes.size.toString(), "Standard recipes", true, Modifier.weight(1f))
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricCard(
+                    "Food cost (teoretis)",
+                    if (foodCosts.isEmpty()) "—" else "${Input.quantity(Math.round(foodCosts.average() * 10) / 10.0)}%",
+                    if (foodCosts.isEmpty()) "Needs selling prices" else "Rata-rata ${foodCosts.size} resep",
+                    true, Modifier.weight(1f)
+                )
+                MetricCard(
+                    "Stock value (aktual)",
+                    if (batches.isEmpty()) "—" else Input.rupiah(Summaries.stockValue(batches)),
+                    movements.firstOrNull()?.let { "Update ${formatTime(it.atEpochMillis)}" } ?: "Needs stock movements",
+                    true, Modifier.weight(1f)
+                )
+            }
+        }
+        item { SectionTitle("PERHATIAN") }
+        item {
+            val low = Summaries.belowPar(ingredients, batches).size
+            val expiring = Summaries.expiring(batches, repo.today()).size
+            InfoCard(
+                "Stok",
+                listOf("$low bahan di bawah par", "$expiring batch kedaluwarsa dalam 7 hari atau sudah lewat"),
+                badge = if (low + expiring > 0) "CEK" else "AMAN",
+                badgeColor = if (low + expiring > 0) Warning else Positive
+            )
+        }
+    }
+
+    if (editingActor) {
+        var name by remember { mutableStateOf(actor) }
+        FormDialog("Nama petugas", { editingActor = false }, {
+            require(name.isNotBlank()) { "Nama wajib diisi." }
+            onActorChange(name.trim())
+        }) {
+            Text("Nama ini dicatat pada setiap perubahan data.")
+            Field(name, { name = it }, "Nama")
+        }
     }
 }
