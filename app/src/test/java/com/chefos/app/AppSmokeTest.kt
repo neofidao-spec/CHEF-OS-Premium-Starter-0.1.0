@@ -14,7 +14,8 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@org.junit.Ignore("diagnosing")
+// Forms are covered on an emulator (EndToEndTest): under Robolectric a Material 3 dialog
+// that contains a text field never reports idle.
 class AppSmokeTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -27,9 +28,7 @@ class AppSmokeTest {
         nav("Recipes")
         see("COSTING")
         nav("Inventory")
-        tap("+  Tambah bahan baku")
-        see("Bahan baku baru")
-        tap("Batal")
+        see("MASTER DATA")
         tap("Stok")
         see("INVENTORY")
         tap("Pembelian")
