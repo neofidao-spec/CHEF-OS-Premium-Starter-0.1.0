@@ -95,6 +95,7 @@ private fun IngredientRow(item: IngredientEntity, onDelete: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddIngredientDialog(onDismiss: () -> Unit, onSave: suspend (IngredientDraft) -> Unit) {
     var name by remember { mutableStateOf("") }
