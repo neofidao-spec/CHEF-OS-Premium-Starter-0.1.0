@@ -26,16 +26,21 @@ class DialogDiagTest {
         compose.onNodeWithText("marker").assertExists()
     }
 
-    @Test fun plainDialog() = check { AlertDialog(onDismissRequest = {}, confirmButton = {}, text = { Text("marker") }) }
+    @Test fun rawDialogTextField() = check {
+        AlertDialog(onDismissRequest = {}, confirmButton = {}, text = {
+            androidx.compose.foundation.layout.Column {
+                Text("marker")
+                androidx.compose.material3.OutlinedTextField("", {})
+            }
+        })
+    }
 
-    @Test fun dialogField() = check { FormDialog("marker", {}, {}) { Field("", {}, "label") } }
+    @Test fun formDialogTextOnly() = check { FormDialog("marker", {}, {}) { Text("x") } }
 
-    @Test fun dialogPicker() = check { FormDialog("marker", {}, {}) { Picker("label", listOf("a"), "a", { it }) {} } }
-
-    @Test fun screenPicker() = check {
+    @Test fun screenTextField() = check {
         androidx.compose.foundation.layout.Column {
             Text("marker")
-            Picker("label", listOf("a"), "a", { it }) {}
+            Field("", {}, "label")
         }
     }
 }
