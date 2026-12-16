@@ -29,6 +29,7 @@ fun IngredientsScreen(dao: IngredientDao, modifier: Modifier = Modifier) {
     val ingredients by dao.observeAll().collectAsState(initial = emptyList())
     var showAdd by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
 
     Column(modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Spacer(Modifier.height(22.dp))
@@ -60,7 +61,7 @@ fun IngredientsScreen(dao: IngredientDao, modifier: Modifier = Modifier) {
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
                 items(ingredients.filter { it.name.contains(search, ignoreCase = true) }, key = { it.id }) { item ->
-                    IngredientRow(item = item, onDelete = { dao.deleteById(item.id) })
+                    IngredientRow(item = item, onDelete = { scope.launch { dao.deleteById(item.id) } })
                 }
             }
         }
