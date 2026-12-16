@@ -4,10 +4,14 @@ Professional Kitchen Management System for Android.
 ## Product direction
 CHEF OS helps executive chefs and kitchen leaders manage food cost, recipes, inventory, purchasing, production, food safety, teams, waste, and operational reporting.
 
-## Current milestone — Foundation
+## Current milestone — 0.2.0 Master data
 - Native Android app using Kotlin, Jetpack Compose, and Material 3
 - Premium dark visual system with champagne-gold accents
 - Executive dashboard shell and bottom navigation
+- Room database for local ingredient master data
+- Ingredient create, search, list, and delete flows
+- Purchase unit to base unit conversion and input validation
+- Live ingredient count on dashboard; financial KPIs stay blank until real data exists
 - Clean project structure prepared for offline-first data modules
 
 ## Build
