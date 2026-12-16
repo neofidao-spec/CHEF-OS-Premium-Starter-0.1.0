@@ -15,6 +15,7 @@ import com.chefos.app.ui.theme.Champagne
 import com.chefos.app.ui.theme.Warning
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -52,7 +53,7 @@ fun ReportsScreen(repo: KitchenRepository, backup: BackupManager, modifier: Modi
 
     val saveCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) run("CSV tersimpan.") {
-            val names = ingredients.associate { it.id to it.name }
+            val names = repo.ingredients.observeAll().first().associate { it.id to it.name }
             write(uri, CsvExport.movements(repo.kitchen.allMovements(), names))
         }
     }

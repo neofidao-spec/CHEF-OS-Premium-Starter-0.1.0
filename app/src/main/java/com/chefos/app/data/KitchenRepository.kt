@@ -48,6 +48,9 @@ class KitchenRepository(
         if (old != null && old.baseUnit != draft.baseUnit) {
             require(ingredients.usageCount(id) == 0) { "Unit dasar tidak bisa diubah karena bahan sudah dipakai." }
         }
+        if (old != null && (old.purchaseUnit != draft.purchaseUnit || old.baseUnitsPerPurchaseUnit != draft.baseUnitsPerPurchaseUnit)) {
+            require(ingredients.openOrderCount(id) == 0) { "Selesaikan atau batalkan PO terbuka sebelum mengubah satuan beli." }
+        }
         val entity = IngredientEntity(
             id = id,
             name = draft.name.trim(),
@@ -208,7 +211,8 @@ class KitchenRepository(
         addBatch(item, quantity * line.baseUnitsPerPurchaseUnit,
             line.pricePerUnitRupiah / line.baseUnitsPerPurchaseUnit, expiry, MovementType.RECEIPT, "PO-${order.id}")
         kitchen.updateOrderLine(line.copy(receivedQuantity = line.receivedQuantity + quantity))
-        ingredients.update(item.copy(purchasePriceRupiah = line.pricePerUnitRupiah, baseUnitsPerPurchaseUnit = line.baseUnitsPerPurchaseUnit))
+        val latestPrice = Math.round(line.pricePerUnitRupiah / line.baseUnitsPerPurchaseUnit * item.baseUnitsPerPurchaseUnit)
+        ingredients.update(item.copy(purchasePriceRupiah = latestPrice))
         if (kitchen.orderLines(order.id).all { ReceivingRules.isComplete(it.quantity, it.receivedQuantity) }) {
             kitchen.updateOrder(order.copy(status = OrderStatus.RECEIVED))
         }

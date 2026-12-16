@@ -28,6 +28,12 @@ interface IngredientDao {
     )
     suspend fun usageCount(id: Long): Int
 
+    @Query(
+        "SELECT COUNT(*) FROM purchase_order_lines l JOIN purchase_orders o ON o.id = l.orderId" +
+            " WHERE l.ingredientId = :id AND o.status = 'OPEN'"
+    )
+    suspend fun openOrderCount(id: Long): Int
+
     @Query("DELETE FROM ingredients WHERE id = :id")
     suspend fun deleteById(id: Long)
 }
