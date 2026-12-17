@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -265,10 +266,12 @@ fun ShortcutTile(
     description: String,
     icon: ImageVector,
     tint: Color = Champagne,
+    tag: String? = null,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
+        modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
         shape = RoundedCornerShape(18.dp),
         color = Panel,
         border = BorderStroke(1.dp, OutlineSubtle)
@@ -290,12 +293,22 @@ fun ShortcutTile(
 }
 
 @Composable
-fun ShortcutRow(items: List<Triple<String, String, ImageVector>>, onClick: (String) -> Unit) {
+fun ShortcutRow(
+    items: List<Triple<String, String, ImageVector>>,
+    onClick: (String) -> Unit,
+    tags: Map<String, String> = emptyMap()
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (label, description, icon) ->
-                    ShortcutTile(label = label, description = description, icon = icon, onClick = { onClick(label) })
+                    ShortcutTile(
+                        label = label,
+                        description = description,
+                        icon = icon,
+                        tag = tags[label],
+                        onClick = { onClick(label) }
+                    )
                 }
             }
         }

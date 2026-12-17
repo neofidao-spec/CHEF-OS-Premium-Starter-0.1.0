@@ -79,6 +79,11 @@ fun DashboardScreen(
                     Triple("Stok", "Bahan, batch, dan penugasan", Icons.Outlined.Inventory2),
                     Triple("Laporan", if (finance) "Analitik dan penjualan" else "Laporan operasional", Icons.Outlined.Description)
                 ),
+                tags = mapOf(
+                    "Resep" to "shortcut_resep",
+                    "Stok" to "shortcut_stok",
+                    "Laporan" to "shortcut_reports"
+                ),
                 onClick = { route ->
                     when (route) {
                         "Resep" -> onOpen("Recipes")

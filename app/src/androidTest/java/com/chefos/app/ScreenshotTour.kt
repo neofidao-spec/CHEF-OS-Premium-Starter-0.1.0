@@ -98,6 +98,15 @@ class ScreenshotTour {
         signedIn = true
 
         shot("overview")
+        compose.onNodeWithTag("shortcut_resep").performClick()
+        shot("shortcut_recipes")
+        nav("Overview")
+        compose.onNodeWithTag("shortcut_stok").performClick()
+        shot("shortcut_stock")
+        nav("Overview")
+        compose.onNodeWithTag("shortcut_reports").performClick()
+        shot("shortcut_reports")
+        nav("Overview")
         scroll()
         shot("overview_more")
         nav("Recipes")
