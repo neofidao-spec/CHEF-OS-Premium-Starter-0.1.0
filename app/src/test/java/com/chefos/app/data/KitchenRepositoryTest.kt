@@ -68,6 +68,28 @@ class KitchenRepositoryTest {
         return repo.kitchen.observeRecipes().first().single().id
     }
 
+
+    @Test fun staffCanReceiveGoodsButCannotChangeInvoicePrice() = runBlocking<Unit> {
+        val id = chicken()
+        repo.addSupplier("Pasar", "")
+        val supplierId = repo.kitchen.observeSuppliers().first().single().id
+        repo.createOrder(supplierId, listOf(OrderLineDraft(id, 1.0, 60_000)))
+        val line = repo.kitchen.observeOrderLines().first().single()
+
+        user = staff
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repo.receive(line.id, 1.0, null, invoicePriceRupiah = 80_000, invoiceNumber = "INV-STAFF") }
+        }
+        assertEquals(0.0, onHand(id), 0.0)
+        assertEquals(60_000L, repo.ingredients.byId(id)!!.purchasePriceRupiah)
+        assertEquals(0, repo.kitchen.observeReceipts().first().size)
+
+        repo.receive(line.id, 1.0, null)
+        assertEquals(1000.0, onHand(id), 1e-6)
+        assertEquals(60_000L, repo.ingredients.byId(id)!!.purchasePriceRupiah)
+        assertEquals(60_000L, repo.kitchen.observeReceipts().first().single().invoicePriceRupiah)
+    }
+
     @Test fun receivingThenProducingMovesStockAndSnapshotsCost() = runBlocking<Unit> {
         val id = chicken()
         repo.addSupplier("Pasar Kedonganan", "")
