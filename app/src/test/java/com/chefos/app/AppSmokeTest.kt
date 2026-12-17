@@ -2,6 +2,7 @@ package com.chefos.app
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.chefos.app.domain.auth.Role
@@ -32,7 +33,7 @@ class AppSmokeTest {
         see("COSTING")
         nav("Inventory")
         see("MASTER DATA")
-        tap("Stok")
+        compose.onAllNodesWithText("Stok").onFirst().performClick()
         see("INVENTORY")
         tap("Pembelian")
         see("PURCHASING")
