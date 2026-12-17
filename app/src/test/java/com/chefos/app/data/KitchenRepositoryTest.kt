@@ -33,7 +33,21 @@ class KitchenRepositoryTest {
         db = ChefDatabase.configure(
             Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ChefDatabase::class.java)
         ).allowMainThreadQueries().build()
+        runBlocking {
+            db.kitchenDao().insertUser(UserEntity(
+                name = "Fany", role = Role.ADMIN.name, pinSalt = "test", pinHash = "test",
+                active = true, failedAttempts = 0, lockedUntilEpochMillis = 0
+            ))
+            db.kitchenDao().insertUser(UserEntity(
+                name = "Made", role = Role.STAFF.name, pinSalt = "test", pinHash = "test",
+                active = true, failedAttempts = 0, lockedUntilEpochMillis = 0
+            ))
+        }
         repo = KitchenRepository(db, { user })
+    }
+
+    private fun clearTestUsers() {
+        db.openHelper.writableDatabase.execSQL("DELETE FROM users")
     }
 
     @After fun tearDown() = db.close()
@@ -103,6 +117,7 @@ class KitchenRepositoryTest {
         repo.addOpeningStock(id, 100.0, 30_000L)
         recipe(id)
         repo.addTask("Prep saus", "Hot kitchen", "Fany", null)
+        clearTestUsers()
         AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
         val backup = BackupManager(db) { user }
         val password = "chef-backup-password-2026"
@@ -115,7 +130,7 @@ class KitchenRepositoryTest {
         assertEquals(30_000L, repo.kitchen.batches(id).single().expiryEpochDay)
         assertEquals(0, repo.kitchen.observeWaste().first().size)
         assertEquals(1, repo.kitchen.observeTasks().first().size)
-        assertThrows(IllegalArgumentException::class.java) { backup.restore("{}", password) }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { backup.restore("{}", password) } }
         assertEquals("\"'=1+1\"", CsvExport.text("=1+1"))
     }
 
@@ -188,6 +203,7 @@ class KitchenRepositoryTest {
 
     @Test fun pinLocksAfterFiveFailuresAndAdminCannotBeRemoved() = runBlocking<Unit> {
         var now = 1_000L
+        clearTestUsers()
         val auth = AuthRepository(db, { user }, { now })
         val admin = auth.createFirstAdmin("Fany", "123456")
         user = admin
@@ -236,7 +252,7 @@ class KitchenRepositoryTest {
         corrupted.getJSONObject("tables").getJSONArray("ingredients")
             .getJSONObject(0).put("unexpectedColumn", true)
         assertThrows(IllegalArgumentException::class.java) {
-            backup.restore(corrupted.toString(), password)
+            runBlocking { backup.restore(corrupted.toString(), password) }
         }
 
         // Restore must be atomic: the original ingredient and stock remain intact.
@@ -244,11 +260,12 @@ class KitchenRepositoryTest {
         assertEquals(100.0, onHand(id), 1e-6)
 
         user = staff
-        assertThrows(IllegalArgumentException::class.java) { backup.export(password) }
-        assertThrows(IllegalArgumentException::class.java) { backup.restore(validJson, password) }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { backup.export(password) } }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { backup.restore(validJson, password) } }
     }
 
     @Test fun deactivatedAdminSessionCannotWriteManageUsersOrBackup() = runBlocking<Unit> {
+        clearTestUsers()
         val auth = AuthRepository(db, { user })
         val firstAdmin = auth.createFirstAdmin("Admin Satu", "123456")
         user = firstAdmin
