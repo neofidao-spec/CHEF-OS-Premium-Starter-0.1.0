@@ -28,7 +28,7 @@ Use this checklist before producing or distributing a production APK. A successf
 - [ ] Store secrets in an approved secret manager; grant access only to release maintainers.
 - [ ] Keep a protected, access-controlled recovery copy of the keystore.
 - [ ] Document key owner, creation date, alias, certificate fingerprint and recovery procedure without recording passwords.
-- [ ] Verify the candidate artifact's signing certificate fingerprint. Until the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are configured, the release build falls back to the debug key and must not be treated as the production artifact.
+- [ ] Verify the candidate artifact's signing certificate fingerprint. Configure the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` before a release run; with them the release build is signed with that key. Without them CI builds a debug-signed artifact that is only suitable for smoke testing and must not be distributed.
 - [ ] Confirm upgrade compatibility with the certificate used by the currently distributed app.
 
 **Never commit a keystore, signing password, service-account key or plaintext secret.** If a signing secret is exposed, treat it as compromised and follow the platform's key-rotation/recovery process.

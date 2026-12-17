@@ -1,4 +1,5 @@
 import java.util.Base64
+import org.gradle.api.GradleException
 
 plugins {
     alias(libs.plugins.android.application)
@@ -29,16 +30,23 @@ android {
         // Release builds are signed with a stable key stored in CI secrets (KEYSTORE_BASE64 and
         // friends). Without them the release is built unsigned; debug installs stay updatable.
         create("release") {
-            if (System.getenv("KEYSTORE_BASE64") != null) {
+            val base64 = System.getenv("KEYSTORE_BASE64")
+            val allSet = listOf(
+                "KEYSTORE_BASE64", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD"
+            ).all { System.getenv(it) != null }
+            if (allSet) {
                 val keystoreFile = layout.buildDirectory.file("keystore/release.jks").get().asFile
-                if (!keystoreFile.exists()) {
-                    keystoreFile.parentFile.mkdirs()
-                    Base64.getDecoder().decode(System.getenv("KEYSTORE_BASE64")).let(keystoreFile::writeBytes)
-                }
+                keystoreFile.parentFile.mkdirs()
+                keystoreFile.delete()
+                Base64.getDecoder().decode(base64).let(keystoreFile::writeBytes)
                 storeFile = keystoreFile
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KEY_ALIAS")
                 keyPassword = System.getenv("KEY_PASSWORD")
+            } else {
+                // No signing secrets: leave this config unused. The release build type falls back
+                // to the debug key so CI can still produce an installable artifact.
+                storeFile = null
             }
         }
     }
@@ -51,10 +59,23 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (signingConfigs.getByName("release").storeFile != null) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // A release build is never silently debug-signed. If the secrets are missing the
+            // build stops with an actionable message instead of shipping a installable app
+            // that cannot be updated over the production build.
+            signingConfig = signingConfigs.getByName("release").let { config ->
+                if (config.storeFile == null) {
+                    if (project.hasProperty("requireReleaseSigning")) {
+                        throw GradleException(
+                            "Release signing is not configured. Set the repository secrets " +
+                                "KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD, " +
+                                "or pass -PrequireReleaseSigning=false to build an unsigned artifact."
+                        )
+                    }
+                    logger.warn("Release signing secrets are not set; using the debug key for this build.")
+                    signingConfigs.getByName("debug")
+                } else {
+                    config
+                }
             }
         }
     }

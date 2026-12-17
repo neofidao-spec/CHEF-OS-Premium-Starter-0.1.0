@@ -29,14 +29,20 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
       - name: Build signed release APK
-        # Signing keys come from repository secrets; without them the release is signed with the
-        # debug key and the build still succeeds.
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --no-daemon
+        # Strict signing once secrets exist; otherwise a debug-signed artifact is produced so the
+        # pipeline still reports the app state. Treat that artifact as non-distributable.
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            ./gradlew :app:assembleRelease --no-daemon -PrequireReleaseSigning
+          else
+            echo "No signing secrets configured; building a debug-signed release for smoke testing."
+            ./gradlew :app:assembleRelease --no-daemon
+          fi
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

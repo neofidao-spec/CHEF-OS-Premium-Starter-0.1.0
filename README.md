@@ -83,4 +83,4 @@ Database encryption design: [docs/ADR-0001-LOCAL-DATABASE-ENCRYPTION.md](docs/AD
 
 ### Release limitations
 
-The CI builds a minified release APK too; it is only signed with a stable key when the repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD are configured. The local Room database is not encrypted; AES-256-GCM protects exported backups only. Cloud sync and multi-device collaboration are not available.
+CI builds a minified release APK. It is signed with the repository key when the secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD are configured; without them the artifact is debug-signed for smoke testing only and must not be distributed. The local Room database is not encrypted; AES-256-GCM protects exported backups only. Cloud sync and multi-device collaboration are not available.
