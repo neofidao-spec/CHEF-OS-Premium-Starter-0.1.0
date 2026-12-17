@@ -69,6 +69,16 @@ class KitchenRepositoryTest {
     }
 
 
+    @Test fun activeSessionObserverEmitsAccountDeactivation() = runBlocking<Unit> {
+        val account = requireNotNull(repo.kitchen.user(1))
+        assertTrue(repo.kitchen.observeUser(1).first()!!.active)
+
+        db.kitchenDao().updateUser(account.copy(active = false))
+
+        val revoked = repo.kitchen.observeUser(1).first { it?.active == false }
+        assertFalse(revoked!!.active)
+    }
+
     @Test fun staffCanReceiveGoodsButCannotChangeInvoicePrice() = runBlocking<Unit> {
         val id = chicken()
         repo.addSupplier("Pasar", "")
