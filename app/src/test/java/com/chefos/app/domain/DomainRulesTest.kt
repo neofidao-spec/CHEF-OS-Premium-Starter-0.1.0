@@ -9,6 +9,7 @@ import com.chefos.app.domain.auth.Permission
 import com.chefos.app.domain.auth.PinHasher
 import com.chefos.app.domain.auth.Role
 import com.chefos.app.domain.common.Input
+import com.chefos.app.ui.Labels
 import com.chefos.app.domain.costing.RecipeCosting
 import com.chefos.app.domain.costing.RecipeLineInput
 import com.chefos.app.domain.inventory.BatchStock
@@ -60,9 +61,12 @@ class DomainRulesTest {
         assertEquals(1.5, Input.decimal("1,5")!!, 0.0)
         assertEquals(1.5, Input.decimal("1.5")!!, 0.0)
         assertEquals(0.125, Input.decimal("0.125")!!, 0.0)
-        assertEquals(1500.0, Input.decimal("1.500")!!, 0.0)
-        assertEquals(1125.5, Input.decimal("1.125,5")!!, 0.0)
-        assertEquals(-18.0, Input.decimal("-18")!!, 0.0)
+        assertNull(Input.decimal("1.500"))            // ambiguous: 1,5 or 1500, never guessed
+        assertNull(Input.decimal("12.500"))
+assertTrue(Input.isAmbiguous("1.500"))
+assertEquals(1500.0, Input.decimal("1.500,0")!!, 0.0)
+assertThrows(IllegalArgumentException::class.java) { Input.positive("1.500", "Jumlah") }
+assertEquals(-18.0, Input.decimal("-18")!!, 0.0)
         assertNull(Input.decimal("abc"))
         assertEquals(1.125, Input.decimal(Input.editable(1.125))!!, 0.0)
         assertEquals("1000", Input.editable(1000.0))
@@ -121,5 +125,21 @@ class DomainRulesTest {
         assertEquals(10.0, result.variance, 0.0)
         assertEquals(90.0, result.margin, 0.0)
         assertNull(Performance(0.0, 1.0, 1.0, 1.0).actualFoodCostPercent)
+    }
+
+    @Test fun ambiguousThousandsAreRejected() {
+        assertFalse(Input.isAmbiguous("12500"))
+        assertFalse(Input.isAmbiguous("1.234.567"))
+        assertFalse(Input.isAmbiguous("1,5"))
+        assertTrue(Input.isAmbiguous("1.500"))
+        assertNull(Input.decimal("1.500"))
+        assertEquals(1234567.0, Input.decimal("1.234.567")!!, 0.0)
+        assertEquals(1125.5, Input.decimal("1.125,5")!!, 0.0)
+    }
+
+    @Test fun labelsMapLegacyCategories() {
+        assertEquals("Bahan Kering", Labels.category("Dry Goods"))
+        assertEquals("Daging & Unggas", Labels.category("Meat & Poultry"))
+        assertEquals("Sayuran", Labels.category("Sayuran"))
     }
 }

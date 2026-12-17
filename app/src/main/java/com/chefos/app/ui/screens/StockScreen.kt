@@ -9,6 +9,7 @@ import com.chefos.app.data.*
 import com.chefos.app.domain.auth.Permission
 import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
+import com.chefos.app.ui.Labels
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Warning
 
@@ -29,12 +30,12 @@ fun StockScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
     ScreenList(modifier) {
         item {
             Header(
-                "INVENTORY", "Stock",
+                "INVENTORY", "Stok",
                 if (user.can(Permission.VIEW_FINANCE)) "Nilai stok ${Input.rupiah(Summaries.stockValue(batches))}"
                 else "${locations.size} lokasi penyimpanan"
             )
         }
-        if (user.can(Permission.MANAGE_MASTER)) item { TextButton(onClick = { addingLocation = true }) { Text("+  Lokasi baru") } }
+        if (user.can(Permission.MANAGE_MASTER)) item { TextButton(onClick = { addingLocation = true }) { Text("Lokasi baru") } }
         if (ingredients.isEmpty()) item { EmptyState("Tambahkan bahan baku terlebih dahulu.") }
         items(ingredients, key = { it.id }) { item ->
             val own = batches.filter { it.ingredientId == item.id }
@@ -43,7 +44,7 @@ fun StockScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
                 title = item.name,
                 lines = listOf("Tersedia ${Input.quantity(quantity)} ${item.baseUnit}") + own.map { batch ->
                     "• ${Input.quantity(batch.quantityRemaining)} ${item.baseUnit} @${names[batch.locationId] ?: "?"}" +
-                        (batch.expiryEpochDay?.let { " • exp ${Input.date(it)}" } ?: "") + " • ${batch.reference}"
+                        (batch.expiryEpochDay?.let { " • exp ${Input.displayDate(it)}" } ?: "") + " • ${batch.reference}"
                 },
                 badge = if (quantity < item.parLevelBaseUnits) "DI BAWAH PAR" else null,
                 badgeColor = Warning
@@ -65,7 +66,7 @@ fun StockScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
                     "${formatTime(movement.atEpochMillis)} • ${movement.actor} • ${names[movement.locationId] ?: "?"}",
                     movement.reference
                 ),
-                badge = movement.type
+                badge = Labels.movement(movement.type)
             )
         }
     }
@@ -85,7 +86,7 @@ fun StockScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
             repo.addOpeningStock(item.id, Input.positive(quantity, "Jumlah"), Input.epochDay(expiry), place?.id ?: DEFAULT_LOCATION_ID)
         }) {
             Field(quantity, { quantity = it }, "Jumlah (${item.baseUnit})", number = true)
-            Field(expiry, { expiry = it }, "Kedaluwarsa yyyy-mm-dd (opsional)")
+            DateField(expiry, { expiry = it }, "Kedaluwarsa (opsional)")
             Picker("Lokasi", locations, place, { it.name }) { location = it }
         }
     }

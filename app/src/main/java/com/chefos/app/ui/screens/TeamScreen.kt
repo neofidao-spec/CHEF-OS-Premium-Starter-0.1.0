@@ -29,7 +29,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
     var addingTraining by remember { mutableStateOf(false) }
 
     ScreenList(modifier) {
-        item { Header("WORKFORCE", "Team", "${users.count { it.active }} akun aktif") }
+        item { Header("TENAGA KERJA", "Tim", "${users.count { it.active }} akun aktif") }
         if (manageUsers) {
             item { SectionTitle("PENGGUNA") }
             item { PrimaryButton("+  Tambah pengguna") { addingUser = true } }
@@ -101,7 +101,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
         }) {
             Field(person, { person = it }, "Nama")
             Field(station, { station = it }, "Station")
-            Field(date, { date = it }, "Tanggal yyyy-mm-dd")
+            DateField(date, { date = it }, "Tanggal")
             Field(hours, { hours = it }, "Jam kerja", number = true)
             Field(rate, { rate = it.filter(Char::isDigit) }, "Upah per jam (Rp)", number = true)
         }
@@ -121,7 +121,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
         }) {
             Field(person, { person = it }, "Nama peserta")
             Field(topic, { topic = it }, "Materi")
-            Field(date, { date = it }, "Tanggal yyyy-mm-dd")
+            DateField(date, { date = it }, "Tanggal")
             Field(notes, { notes = it }, "Catatan (opsional)")
         }
     }

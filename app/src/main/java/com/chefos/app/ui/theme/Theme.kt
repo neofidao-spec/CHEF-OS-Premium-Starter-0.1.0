@@ -11,6 +11,8 @@ private val ChefDarkColors = darkColorScheme(
     onPrimaryContainer = ChampagneSoft,
     secondary = ChampagneSoft,
     onSecondary = Ink,
+    secondaryContainer = PanelElevated,
+    onSecondaryContainer = ChampagneSoft,
     tertiary = Positive,
     onTertiary = Ink,
     background = Ink,
@@ -19,7 +21,13 @@ private val ChefDarkColors = darkColorScheme(
     onSurface = TextPrimary,
     surfaceVariant = PanelElevated,
     onSurfaceVariant = TextMuted,
+    surfaceContainerLowest = Ink,
+    surfaceContainerLow = Panel,
+    surfaceContainer = Panel,
+    surfaceContainerHigh = PanelElevated,
+    surfaceContainerHighest = PanelElevated,
     outline = OutlineSubtle,
+    outlineVariant = OutlineSubtle,
     error = Negative,
     onError = Ink
 )
@@ -28,6 +36,7 @@ private val ChefDarkColors = darkColorScheme(
 fun ChefOSTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = ChefDarkColors,
+        typography = ChefTypography,
         content = content
     )
 }

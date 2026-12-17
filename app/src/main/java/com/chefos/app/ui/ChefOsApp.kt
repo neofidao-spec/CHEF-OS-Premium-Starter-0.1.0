@@ -22,9 +22,11 @@ fun ChefOsApp(
     auth: AuthRepository,
     backup: BackupManager,
     user: UserSession,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onOpen: (String) -> Unit,
+    initialRoute: String = "Overview"
 ) {
-    var selected by rememberSaveable { mutableStateOf("Overview") }
+    var selected by rememberSaveable(initialRoute) { mutableStateOf(initialRoute) }
     var inventoryTab by rememberSaveable { mutableStateOf(0) }
     var taskTab by rememberSaveable { mutableStateOf(0) }
     var reportTab by rememberSaveable { mutableStateOf(0) }
@@ -35,7 +37,7 @@ fun ChefOsApp(
     ) { padding ->
         Column(Modifier.padding(padding)) {
             when (selected) {
-                "Overview" -> DashboardScreen(repo, auth, user, onLogout)
+                "Overview" -> DashboardScreen(repo, auth, user, onLogout, onOpen)
                 "Recipes" -> RecipesScreen(repo, user)
                 "Inventory" -> {
                     SectionTabs(listOf("Bahan", "Stok", "Pembelian"), inventoryTab) { inventoryTab = it }

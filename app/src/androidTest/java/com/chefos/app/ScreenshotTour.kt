@@ -87,7 +87,7 @@ class ScreenshotTour {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     val session = user
                     if (!signedIn || session == null) AuthScreen(repo, auth) {}
-                    else ChefOsApp(repo, auth, backup, session) {}
+                    else ChefOsApp(repo, auth, backup, session, onLogout = {}, onOpen = {})
                 }
             }
         }

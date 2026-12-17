@@ -16,17 +16,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.chefos.app.ui.theme.OutlineSubtle
 import com.chefos.app.ui.theme.Panel
-import com.chefos.app.ui.theme.Positive
 import com.chefos.app.ui.theme.TextMuted
 import com.chefos.app.ui.theme.TextPrimary
-import com.chefos.app.ui.theme.Warning
 
+/**
+ * A metric that reports a fact. There is no green/good colour by default: a number such as
+ * "12 resep" or "Rp 4.200.000" is not automatically good or bad, so callers pass the colour
+ * only when the status is genuinely a warning or a danger.
+ */
 @Composable
 fun MetricCard(
     label: String,
     value: String,
-    change: String,
-    positive: Boolean = true,
+    note: String,
+    accent: androidx.compose.ui.graphics.Color? = null,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -36,29 +39,18 @@ fun MetricCard(
         border = BorderStroke(1.dp, OutlineSubtle)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 15.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            modifier = Modifier.padding(horizontal = 15.dp, vertical = 15.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
-                label,
-                color = TextMuted,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 2
-            )
-            Spacer(Modifier.height(2.dp))
+            Text(label, color = TextMuted, style = MaterialTheme.typography.labelMedium, maxLines = 2)
             Text(
                 value,
-                color = TextPrimary,
+                color = accent ?: TextPrimary,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1
             )
-            Text(
-                change,
-                color = if (positive) Positive else Warning,
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 2
-            )
+            Text(note, color = TextMuted, style = MaterialTheme.typography.labelSmall, maxLines = 2)
         }
     }
 }

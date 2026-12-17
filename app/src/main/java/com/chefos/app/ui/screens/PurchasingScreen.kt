@@ -9,6 +9,7 @@ import com.chefos.app.data.*
 import com.chefos.app.domain.auth.Permission
 import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
+import com.chefos.app.ui.Labels
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Negative
 
@@ -27,7 +28,7 @@ fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
     var cancelling by remember { mutableStateOf<PurchaseOrderEntity?>(null) }
 
     ScreenList(modifier) {
-        item { Header("PURCHASING", "Orders", "${suppliers.size} supplier • ${orders.count { it.status == OrderStatus.OPEN }} PO terbuka") }
+        item { Header("PEMBELIAN", "Pesanan", "${suppliers.size} supplier • ${orders.count { it.status == OrderStatus.OPEN }} PO terbuka") }
         if (canBuy) item { PrimaryButton("+  Tambah supplier") { addingSupplier = true } }
         if (canBuy) item { PrimaryButton("+  Buat purchase order", enabled = suppliers.isNotEmpty() && ingredients.isNotEmpty()) { addingOrder = true } }
         if (orders.isEmpty()) item { EmptyState("Belum ada pesanan. Perlu minimal satu supplier dan satu bahan.") }
@@ -39,7 +40,7 @@ fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
                     formatTime(order.createdAtEpochMillis),
                     "Total ${Input.rupiah(own.sumOf { it.quantity * it.pricePerUnitRupiah })}".takeIf { finance }
                 ),
-                badge = order.status
+                badge = Labels.order(order.status)
             ) {
                 if (canBuy && order.status == OrderStatus.OPEN) TextButton(onClick = { cancelling = order }) { Text("Batalkan", color = Negative) }
             }
@@ -82,7 +83,7 @@ fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
             )
         }) {
             Field(quantity, { quantity = it }, "Jumlah diterima (${item?.purchaseUnit})", number = true)
-            Field(expiry, { expiry = it }, "Kedaluwarsa yyyy-mm-dd (opsional)")
+            DateField(expiry, { expiry = it }, "Kedaluwarsa (opsional)")
             if (finance) Field(price, { price = it.filter(Char::isDigit) }, "Harga invoice per unit (Rp)", number = true)
             Field(invoice, { invoice = it }, "Nomor invoice (opsional)")
             Picker("Lokasi simpan", locations, place, { it.name }) { location = it }
@@ -117,7 +118,7 @@ private fun OrderDialog(
         lines.forEachIndexed { index, line ->
             val item = ingredients.firstOrNull { it.id == line.ingredientId }
             TextButton(onClick = { lines = lines.filterIndexed { i, _ -> i != index } }) {
-                Text("✕ ${item?.name}: ${Input.quantity(line.quantity)} ${item?.purchaseUnit}")
+                DraftLine("${item?.name}: ${Input.quantity(line.quantity)} ${item?.purchaseUnit}") { lines = lines.filterIndexed { i, _ -> i != index } }
             }
         }
         Picker("Bahan", ingredients, selected, { it.name }) {

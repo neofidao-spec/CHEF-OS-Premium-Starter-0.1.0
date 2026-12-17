@@ -22,7 +22,7 @@ fun SalesScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     var deleting by remember { mutableStateOf<SaleEntity?>(null) }
 
     ScreenList(modifier) {
-        item { Header("REVENUE", "Sales", "Penjualan tidak memotong stok; stok berkurang lewat produksi") }
+        item { Header("PENJUALAN", "Penjualan", "Penjualan tidak memotong stok; stok berkurang lewat produksi") }
         item { PrimaryButton("+  Catat penjualan", enabled = recipes.isNotEmpty()) { adding = true } }
         if (sales.isEmpty()) item { EmptyState("Belum ada penjualan.") }
         items(sales.take(60), key = { it.id }) { sale ->
@@ -51,7 +51,7 @@ fun SalesScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
             }
             Field(portions, { portions = it }, "Porsi terjual", number = true)
             Field(price, { price = it.filter(Char::isDigit) }, "Harga per porsi (Rp)", number = true)
-            Field(date, { date = it }, "Tanggal yyyy-mm-dd")
+            DateField(date, { date = it }, "Tanggal")
         }
     }
     deleting?.let { sale ->
@@ -87,7 +87,7 @@ fun PerformanceScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     fun percent(value: Double?) = value?.let { "${Input.quantity(it)}%" } ?: "—"
 
     ScreenList(modifier) {
-        item { Header("ANALYTICS", "Performance", "30 hari terakhir • sejak ${Input.date(fromDay)}") }
+        item { Header("KINERJA", "Kinerja", "30 hari terakhir • sejak ${Input.date(fromDay)}") }
         item {
             InfoCard(
                 "Food cost",

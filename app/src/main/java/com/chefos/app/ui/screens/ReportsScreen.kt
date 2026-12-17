@@ -87,7 +87,7 @@ fun ReportsScreen(
     val expiring = Summaries.expiring(batches, repo.today())
 
     ScreenList(modifier) {
-        item { Header("REPORTS", "Reports", "Periode 30 hari terakhir • data aktual di perangkat ini") }
+        item { Header("REPORTS", "Laporan", "Periode 30 hari terakhir • data aktual di perangkat ini") }
         if (finance) item {
             InfoCard(
                 "Ringkasan",

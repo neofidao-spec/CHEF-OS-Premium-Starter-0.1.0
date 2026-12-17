@@ -12,11 +12,13 @@ val OutlineSubtle = Color(0xFF303A3E)
 val Champagne = Color(0xFFD6B779)
 val ChampagneSoft = Color(0xFFE8D5A9)
 
-// Text hierarchy
+// Text hierarchy (TextMuted keeps at least 7:1 contrast on Panel)
 val TextPrimary = Color(0xFFF4F1E9)
-val TextMuted = Color(0xFFA5ADA9)
+val TextMuted = Color(0xFFA9B1AD)
 
 // Semantic states
 val Positive = Color(0xFF8FC5A2)
 val Warning = Color(0xFFE7B96F)
 val Negative = Color(0xFFE58D83)
+val Info = Color(0xFF8FB4D8)
+val Neutral = Color(0xFFB9C0BC)
