@@ -139,6 +139,29 @@ class KitchenRepositoryTest {
         assertEquals(15_000.0, repo.kitchen.observeWaste().first().single().cost, 0.01)
     }
 
+    @Test fun ingredientCannotBeDeletedWhileWasteOrSalesReferenceIt() = runBlocking<Unit> {
+        val id = chicken()
+        val saleId = repo.kitchen.insertSale(
+            SaleEntity(recipeId = 0, recipeName = "Snapshot", portions = 1.0,
+                pricePerPortionRupiah = 10_000, theoreticalCost = 2_000.0,
+                epochDay = repo.today(), actor = "Fany")
+        )
+        repo.kitchen.insertSaleLines(listOf(SaleLineEntity(
+            saleId = saleId, ingredientId = id, quantity = 100.0, cost = 6_000.0
+        )))
+        repo.kitchen.insertWaste(WasteEntity(
+            ingredientId = id, ingredientName = "Ayam", quantity = 10.0, unit = "g",
+            cost = 600.0, reason = "Menunggu persetujuan", atEpochMillis = 1_000,
+            actor = "Made", status = WasteStatus.PENDING
+        ))
+
+        assertEquals(2, repo.ingredients.usageCount(id))
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repo.deleteIngredient(id) }
+        }
+        assertEquals("Ayam", repo.ingredients.byId(id)!!.name)
+    }
+
     @Test fun usedIngredientCannotBeDeletedAndSignInIsRequired() = runBlocking<Unit> {
         val id = chicken()
         recipe(id)
