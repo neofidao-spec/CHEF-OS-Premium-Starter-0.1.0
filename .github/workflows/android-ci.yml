@@ -29,6 +29,7 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
       - name: Build signed release APK
+        id: release
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -39,8 +40,10 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             ./gradlew :app:assembleRelease --no-daemon -PrequireReleaseSigning
+            echo "built=true" >> "$GITHUB_OUTPUT"
           else
             echo "No signing secrets configured; skipping the release build (see the release checklist)."
+            echo "built=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -49,6 +52,7 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Upload release APK
+        if: steps.release.outputs.built == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: chef-os-release-apk
