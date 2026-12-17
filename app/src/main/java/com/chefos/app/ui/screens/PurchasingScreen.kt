@@ -77,13 +77,13 @@ fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
         FormDialog("Terima ${item?.name}", { receiving = null }, {
             repo.receive(
                 line.id, Input.positive(quantity, "Jumlah"), Input.epochDay(expiry),
-                requireNotNull(price.toLongOrNull()) { "Isi harga invoice." }, invoice,
+                if (finance) requireNotNull(price.toLongOrNull()) { "Isi harga invoice." } else null, invoice,
                 place?.id ?: DEFAULT_LOCATION_ID
             )
         }) {
             Field(quantity, { quantity = it }, "Jumlah diterima (${item?.purchaseUnit})", number = true)
             Field(expiry, { expiry = it }, "Kedaluwarsa yyyy-mm-dd (opsional)")
-            Field(price, { price = it.filter(Char::isDigit) }, "Harga invoice per unit (Rp)", number = true)
+            if (finance) Field(price, { price = it.filter(Char::isDigit) }, "Harga invoice per unit (Rp)", number = true)
             Field(invoice, { invoice = it }, "Nomor invoice (opsional)")
             Picker("Lokasi simpan", locations, place, { it.name }) { location = it }
         }
