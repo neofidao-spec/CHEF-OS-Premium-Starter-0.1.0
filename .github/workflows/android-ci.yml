@@ -66,7 +66,17 @@ jobs:
           api-level: 34
           arch: x86_64
           profile: pixel_6
-          script: ./gradlew :app:connectedDebugAndroidTest --no-daemon
+          script: ./ci/emulator-tests.sh
+      - name: Print screenshot previews
+        if: always()
+        run: ./ci/print-screenshots.sh
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chef-os-screenshots
+          path: app/build/screenshots
+          if-no-files-found: warn
       - name: Capture emulator logcat on failure
         if: failure()
         run: |
