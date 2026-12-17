@@ -128,6 +128,8 @@ A skipped test, missing artifact or failed job is not a green release. Review te
 - Keep production signing separate from debug CI artifacts.
 - Record user-visible changes in `docs/RELEASE_NOTES.md`.
 
+Before any production distribution, complete [docs/PRODUCTION_RELEASE_CHECKLIST.md](PRODUCTION_RELEASE_CHECKLIST.md). A green debug CI run alone is not release approval.
+
 ## 10. Practical task tracker
 
 For each task, record:
