@@ -27,7 +27,7 @@ class AppSmokeTest {
         fun nav(name: String) = compose.onNodeWithTag("nav_$name").performClick()
 
         compose.runOnUiThread { compose.activity.session.user = UserSession(1, "Tes", Role.ADMIN) }
-        see("Kitchen overview")
+        see("Selamat datang, Tes")
         nav("Recipes")
         see("COSTING")
         nav("Inventory")
