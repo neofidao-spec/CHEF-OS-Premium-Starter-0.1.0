@@ -222,6 +222,7 @@ class KitchenRepositoryTest {
 
     @Test fun concurrentInvalidPinsStillTriggerLockout() = runBlocking<Unit> {
         var now = 1_000L
+        clearTestUsers()
         val auth = AuthRepository(db, { user }, { now })
         val admin = auth.createFirstAdmin("Fany", "123456")
         user = admin
@@ -243,6 +244,7 @@ class KitchenRepositoryTest {
     @Test fun invalidRestoreRollsBackAndBackupRequiresAdmin() = runBlocking<Unit> {
         val id = chicken()
         repo.addOpeningStock(id, 100.0, null)
+        clearTestUsers()
         AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
         val backup = BackupManager(db) { user }
         val password = "chef-backup-password-2026"
@@ -312,6 +314,7 @@ class KitchenRepositoryTest {
     @Test fun backupFromPreviousReleaseKeepsAccounts() = runBlocking<Unit> {
         val id = chicken()
         repo.addOpeningStock(id, 100.0, null)
+        clearTestUsers()
         AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
         val backup = BackupManager(db) { user }
 
