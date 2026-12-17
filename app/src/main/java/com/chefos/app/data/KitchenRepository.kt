@@ -263,7 +263,10 @@ class KitchenRepository(
         lineId: Long, quantity: Double, expiry: Long?,
         invoicePriceRupiah: Long? = null, invoiceNumber: String = "", locationId: Long = DEFAULT_LOCATION_ID
     ) = db.withTransaction {
-        authorize(Permission.OPERATE)
+        val receiver = authorize(Permission.OPERATE)
+        require(Access.can(receiver.role, Permission.VIEW_FINANCE) || invoicePriceRupiah == null) {
+            "Hanya Chef atau Admin yang boleh mengubah harga invoice."
+        }
         val line = requireNotNull(kitchen.orderLine(lineId)) { "Baris pesanan tidak ditemukan." }
         val order = requireNotNull(kitchen.order(line.orderId)) { "Pesanan tidak ditemukan." }
         require(order.status == OrderStatus.OPEN) { "Pesanan sudah ditutup." }
