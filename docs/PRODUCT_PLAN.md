@@ -58,7 +58,7 @@ Release labels describe implementation milestones, not a claim that every produc
 - Explicit loading state during first-run account discovery.
 - Unit tests, debug APK build and Android API 34 emulator end-to-end workflow pass on the current integration branch.
 
-Known limitations remain: the on-device Room database is not encrypted, identity is local to one device, and CI produces a debug APK rather than a production-signed release.
+Known limitations remain: the on-device Room database is not encrypted, identity is local to one device, and CI produces a debug APK rather than a production-signed release. The accepted encryption design and mandatory migration/test gates are documented in [ADR-0001](ADR-0001-LOCAL-DATABASE-ENCRYPTION.md).
 ### 1.1 — Executive insight
 - Validate dashboard KPIs against realistic kitchen scenarios.
 - Add reporting-period controls and transparent calculation definitions.
