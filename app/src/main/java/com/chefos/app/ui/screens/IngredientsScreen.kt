@@ -11,6 +11,7 @@ import com.chefos.app.domain.auth.Permission
 import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
 import com.chefos.app.domain.ingredients.IngredientDraft
+import com.chefos.app.ui.Labels
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Negative
 
@@ -35,7 +36,7 @@ fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modi
             InfoCard(
                 title = item.name,
                 lines = listOf(
-                    "${item.category} • 1 ${item.purchaseUnit} = ${Input.quantity(item.baseUnitsPerPurchaseUnit)} ${item.baseUnit}",
+                    "${Labels.category(item.category)} • 1 ${item.purchaseUnit} = ${Input.quantity(item.baseUnitsPerPurchaseUnit)} ${item.baseUnit}",
                     (if (user.can(Permission.VIEW_FINANCE)) "${Input.rupiah(item.purchasePriceRupiah.toDouble())} / ${item.purchaseUnit} • " else "") +
                         "par ${Input.quantity(item.parLevelBaseUnits)} ${item.baseUnit}"
                 ),
