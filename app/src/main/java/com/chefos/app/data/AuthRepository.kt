@@ -22,10 +22,13 @@ class AuthRepository(
     private suspend fun audit(actor: String, action: String, detail: String) =
         dao.insertAudit(AuditEventEntity(atEpochMillis = clock(), actor = actor, action = action, detail = detail))
 
-    private fun manager(): UserSession {
-        val user = requireNotNull(currentUser()) { "Silakan masuk terlebih dahulu." }
-        require(Access.can(user.role, Permission.MANAGE_USERS)) { "Hanya Admin yang boleh mengelola pengguna." }
-        return user
+    private suspend fun manager(): UserSession {
+        val session = requireNotNull(currentUser()) { "Silakan masuk terlebih dahulu." }
+        val persisted = requireNotNull(dao.user(session.userId)) { "Akun tidak lagi tersedia. Silakan masuk kembali." }
+        require(persisted.active) { "Akun ini telah dinonaktifkan. Silakan masuk kembali." }
+        val role = Role.valueOf(persisted.role)
+        require(Access.can(role, Permission.MANAGE_USERS)) { "Hanya Admin yang boleh mengelola pengguna." }
+        return UserSession(persisted.id, persisted.name, role)
     }
 
     private suspend fun newUser(name: String, role: Role, pin: String): UserEntity {
@@ -87,9 +90,9 @@ class AuthRepository(
     }
 
     suspend fun createUser(name: String, role: Role, pin: String) {
-        val admin = manager()
         val user = newUser(name, role, pin)
         db.withTransaction {
+            val admin = manager()
             dao.insertUser(user)
             audit(admin.name, "Buat akun", "${user.name} (${role.label})")
         }
@@ -108,12 +111,17 @@ class AuthRepository(
 
     /** Admins may set anyone's PIN; everyone may change their own. */
     suspend fun setPin(userId: Long, pin: String) {
-        val actor = requireNotNull(currentUser()) { "Silakan masuk terlebih dahulu." }
-        if (actor.userId != userId) manager()
+        val session = requireNotNull(currentUser()) { "Silakan masuk terlebih dahulu." }
         PinHasher.requireValid(pin)
         val salt = PinHasher.newSalt()
         val hash = withContext(Dispatchers.Default) { PinHasher.hash(pin, salt) }
         db.withTransaction {
+            val actor = requireNotNull(dao.user(session.userId)) { "Akun tidak lagi tersedia. Silakan masuk kembali." }
+            require(actor.active) { "Akun ini telah dinonaktifkan. Silakan masuk kembali." }
+            val actorRole = Role.valueOf(actor.role)
+            if (actor.id != userId) {
+                require(Access.can(actorRole, Permission.MANAGE_USERS)) { "Hanya Admin yang boleh mengelola pengguna." }
+            }
             val user = requireNotNull(dao.user(userId)) { "Pengguna tidak ditemukan." }
             dao.updateUser(user.copy(pinSalt = salt, pinHash = hash, failedAttempts = 0, lockedUntilEpochMillis = 0))
             audit(actor.name, "Ganti PIN", user.name)
