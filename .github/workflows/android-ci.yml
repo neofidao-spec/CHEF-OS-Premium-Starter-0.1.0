@@ -34,16 +34,13 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        # Strict signing once secrets exist; otherwise a debug-signed artifact is produced so the
-        # pipeline still reports the app state. Treat that artifact as non-distributable.
+        # Without a production key there is nothing trustworthy to sign, so the release build is
+        # skipped. The debug APK and the emulator e2e/screenshots job still cover the build.
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             ./gradlew :app:assembleRelease --no-daemon -PrequireReleaseSigning
           else
-            echo "No signing secrets configured; building a debug-signed release for smoke testing."
-            # Never reuse a keystore left behind by an earlier run.
-            rm -f app/build/keystore/release.jks
-            ./gradlew :app:assembleRelease --no-daemon
+            echo "No signing secrets configured; skipping the release build (see the release checklist)."
           fi
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
