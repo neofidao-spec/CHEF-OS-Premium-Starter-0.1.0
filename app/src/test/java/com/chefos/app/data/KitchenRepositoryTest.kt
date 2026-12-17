@@ -248,6 +248,33 @@ class KitchenRepositoryTest {
         assertThrows(IllegalArgumentException::class.java) { backup.restore(validJson, password) }
     }
 
+    @Test fun deactivatedAdminSessionCannotWriteManageUsersOrBackup() = runBlocking<Unit> {
+        val auth = AuthRepository(db, { user })
+        val firstAdmin = auth.createFirstAdmin("Admin Satu", "123456")
+        user = firstAdmin
+        auth.createUser("Admin Dua", Role.ADMIN, "654321")
+        val secondAdmin = repo.kitchen.observeUsers().first().single { it.name == "Admin Dua" }
+        val backup = BackupManager(db) { user }
+        val password = "chef-backup-password-2026"
+        val validBackup = backup.export(password)
+
+        user = UserSession(secondAdmin.id, secondAdmin.name, Role.ADMIN)
+        auth.setActive(firstAdmin.userId, false)
+
+        // The in-memory session still claims Admin, but the database says inactive.
+        user = firstAdmin
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { repo.addLocation("Lokasi ilegal") } }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { auth.createUser("Akun ilegal", Role.STAFF, "123456") }
+        }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { auth.setPin(secondAdmin.id, "222222") } }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { backup.export(password) } }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { backup.restore(validBackup, password) } }
+
+        assertEquals(0, repo.kitchen.observeLocations().first().count { it.name == "Lokasi ilegal" })
+        assertEquals(2, repo.kitchen.userCount())
+    }
+
     @Test fun encryptedBackupRejectsWrongPasswordAndTampering() {
         val password = "chef-backup-password-2026"
         val plain = """{"app":"CHEF OS","version":3,"tables":{}}"""
