@@ -68,7 +68,7 @@ jobs:
   emulator:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     # Screenshots are a review aid, not a release gate: the e2e assertions run in the same job
     # but a slow emulator must not block merging a UI-only change.
     continue-on-error: true
@@ -94,6 +94,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: ./ci/emulator-tests.sh
+        # Fail fast instead of occupying the job: the script itself bounds the Gradle test run.
+        timeout-minutes: 22
       - name: Print screenshot previews
         if: always()
         run: ./ci/print-screenshots.sh
