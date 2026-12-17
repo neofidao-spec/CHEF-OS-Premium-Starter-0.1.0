@@ -60,7 +60,8 @@ Read [docs/DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md) before startin
 Product scope: [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md)  
 Data integrity rules: [docs/DATA_RULES.md](docs/DATA_RULES.md)  
 Release history: [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)  
-Production release gate: [docs/PRODUCTION_RELEASE_CHECKLIST.md](docs/PRODUCTION_RELEASE_CHECKLIST.md)
+Production release gate: [docs/PRODUCTION_RELEASE_CHECKLIST.md](docs/PRODUCTION_RELEASE_CHECKLIST.md)  
+Database encryption design: [docs/ADR-0001-LOCAL-DATABASE-ENCRYPTION.md](docs/ADR-0001-LOCAL-DATABASE-ENCRYPTION.md)
 
 ## Roadmap after 1.0.1
 
