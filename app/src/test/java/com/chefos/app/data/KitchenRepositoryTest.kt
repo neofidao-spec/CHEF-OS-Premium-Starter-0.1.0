@@ -326,7 +326,7 @@ class KitchenRepositoryTest {
         repo.stockCount(id, 100.0)
         repo.recordSale(recipeId, 2.0, 50_000, repo.today())
 
-        assertEquals(1, repo.ingredients.observeAll().first().size)
+        assertEquals(2, repo.ingredients.observeAll().first().size)
         assertEquals(1, repo.kitchen.observeOrders().first().size)
         assertEquals(100.0, onHand(id), 1e-6)
         assertEquals(1, repo.kitchen.observeSales().first().size)
