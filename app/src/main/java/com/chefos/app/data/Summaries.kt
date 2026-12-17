@@ -35,14 +35,23 @@ object Summaries {
 
     /** [movements] must already be limited to the same period that starts on [fromDay]. */
     fun performance(
-        sales: List<SaleEntity>, movements: List<StockMovementEntity>, shifts: List<ShiftEntity>, fromDay: Long
+        sales: List<SaleEntity>,
+        movements: List<StockMovementEntity>,
+        shifts: List<ShiftEntity>,
+        fromDay: Long,
+        throughDay: Long = Long.MAX_VALUE,
+        throughEpochMillisExclusive: Long = Long.MAX_VALUE
     ): Performance {
-        val period = sales.filter { it.epochDay >= fromDay }
+        val period = sales.filter { it.epochDay >= fromDay && it.epochDay <= throughDay }
         return Performance(
             revenue = period.sumOf { it.portions * it.pricePerPortionRupiah },
             theoreticalCost = period.sumOf { it.theoreticalCost },
-            actualCost = -movements.filter { it.type in usageTypes }.sumOf { it.quantity * it.unitCost },
-            labourCost = shifts.filter { it.epochDay >= fromDay }.sumOf { it.hours * it.hourlyRateRupiah }
+            actualCost = -movements.filter {
+                it.type in usageTypes && it.atEpochMillis < throughEpochMillisExclusive
+            }.sumOf { it.quantity * it.unitCost },
+            labourCost = shifts.filter {
+                it.epochDay >= fromDay && it.epochDay <= throughDay
+            }.sumOf { it.hours * it.hourlyRateRupiah }
         )
     }
 
