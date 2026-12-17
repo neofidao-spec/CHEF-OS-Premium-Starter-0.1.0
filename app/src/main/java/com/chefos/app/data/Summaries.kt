@@ -56,11 +56,18 @@ object Summaries {
     }
 
     fun usage(
-        sales: List<SaleEntity>, lines: List<SaleLineEntity>, movements: List<StockMovementEntity>, fromDay: Long
+        sales: List<SaleEntity>,
+        lines: List<SaleLineEntity>,
+        movements: List<StockMovementEntity>,
+        fromDay: Long,
+        throughDay: Long = Long.MAX_VALUE,
+        throughEpochMillisExclusive: Long = Long.MAX_VALUE
     ): List<IngredientUsage> {
-        val inPeriod = sales.filter { it.epochDay >= fromDay }.map { it.id }.toSet()
+        val inPeriod = sales.filter { it.epochDay >= fromDay && it.epochDay <= throughDay }.map { it.id }.toSet()
         val theoretical = lines.filter { it.saleId in inPeriod }.groupBy { it.ingredientId }
-        val actual = movements.filter { it.type in usageTypes }.groupBy { it.ingredientId }
+        val actual = movements.filter {
+            it.type in usageTypes && it.atEpochMillis < throughEpochMillisExclusive
+        }.groupBy { it.ingredientId }
         return (theoretical.keys + actual.keys).map { id ->
             IngredientUsage(
                 ingredientId = id,
