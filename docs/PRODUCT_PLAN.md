@@ -48,12 +48,17 @@ Release labels describe implementation milestones, not a claim that every produc
 
 ## Next milestones
 
-### 1.0.1 — Reliability and security hardening
-- Add focused AuthRepository tests: first-admin race, wrong PIN, lockout, inactive users, role enforcement and PIN reset.
-- Expand migration tests across supported database versions and backup compatibility.
-- Review authorization at repository boundaries for every write operation.
-- Document local-data protection limits and recovery procedures.
+### 1.0.1 — Reliability and security hardening (implemented)
 
+- Transactional PIN login accounting, credential-version re-checks and temporary lockout.
+- Repository-level authorization re-checks persisted account status and role for kitchen writes, user management and backup/restore.
+- AES-256-GCM encryption for new backup exports, authenticated tamper detection, import size limits and transactional restore.
+- Version 2 → 3 database migration and legacy backup compatibility tests.
+- Reporting-period boundaries and future-shift validation.
+- Explicit loading state during first-run account discovery.
+- Unit tests, debug APK build and Android API 34 emulator end-to-end workflow pass on the current integration branch.
+
+Known limitations remain: the on-device Room database is not encrypted, identity is local to one device, and CI produces a debug APK rather than a production-signed release.
 ### 1.1 — Executive insight
 - Validate dashboard KPIs against realistic kitchen scenarios.
 - Add reporting-period controls and transparent calculation definitions.
