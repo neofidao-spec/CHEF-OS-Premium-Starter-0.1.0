@@ -67,3 +67,18 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: ./gradlew :app:connectedDebugAndroidTest --no-daemon
+      - name: Capture emulator logcat on failure
+        if: failure()
+        run: |
+          mkdir -p app/build/diagnostics
+          adb logcat -d > app/build/diagnostics/emulator-logcat.txt
+      - name: Upload emulator test diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator-test-diagnostics
+          path: |
+            app/build/reports/androidTests/connected
+            app/build/outputs/androidTest-results/connected
+            app/build/diagnostics/emulator-logcat.txt
+          if-no-files-found: warn
