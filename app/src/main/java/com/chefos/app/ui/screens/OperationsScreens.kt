@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import com.chefos.app.data.*
 import com.chefos.app.domain.common.Input
 import com.chefos.app.domain.costing.RecipeCosting
+import com.chefos.app.domain.reports.DailySale
+import com.chefos.app.domain.reports.Forecast
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Negative
 import com.chefos.app.ui.theme.Positive
@@ -83,10 +85,21 @@ fun ProductionScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     val ingredients = rememberList(repo) { repo.ingredients.observeAll() }
     val history = rememberList(repo) { repo.kitchen.observeProductions() }
     var producing by remember { mutableStateOf(false) }
+    val sales = rememberList(repo) { repo.kitchen.observeSales() }
+    val forecast = Forecast.portions(sales.map { DailySale(it.recipeId, it.epochDay, it.portions) }, repo.today())
 
     ScreenList(modifier) {
         item { Header("PRODUCTION", "Production", "Produksi memotong stok secara FEFO/FIFO") }
         item { PrimaryButton("+  Catat produksi", enabled = recipes.isNotEmpty()) { producing = true } }
+        if (forecast.isNotEmpty()) item {
+            InfoCard(
+                "Perkiraan hari ini",
+                forecast.mapNotNull { (recipeId, portions) ->
+                    recipes.firstOrNull { it.id == recipeId }?.let { "• ${it.name}: ${Input.quantity(portions)} porsi" }
+                },
+                badge = "DARI PENJUALAN"
+            )
+        }
         if (history.isEmpty()) item { EmptyState("Belum ada produksi. Buat resep dan isi stok terlebih dahulu.") }
         items(history, key = { it.id }) {
             InfoCard(
@@ -167,38 +180,6 @@ fun FoodSafetyScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
             Field(min, { min = it }, "Batas minimum")
             Field(max, { max = it }, "Batas maksimum")
             Field(corrective, { corrective = it }, "Tindakan koreksi (wajib jika gagal)")
-        }
-    }
-}
-
-@Composable
-fun WasteScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
-    val ingredients = rememberList(repo) { repo.ingredients.observeAll() }
-    val waste = rememberList(repo) { repo.kitchen.observeWaste() }
-    var adding by remember { mutableStateOf(false) }
-
-    ScreenList(modifier) {
-        item { Header("LOSS", "Waste", "Total tercatat ${Input.rupiah(waste.sumOf { it.cost })}") }
-        item { PrimaryButton("+  Catat waste", enabled = ingredients.isNotEmpty()) { adding = true } }
-        if (waste.isEmpty()) item { EmptyState("Belum ada waste tercatat.") }
-        items(waste, key = { it.id }) {
-            InfoCard(
-                title = "${it.ingredientName} • ${Input.quantity(it.quantity)} ${it.unit}",
-                lines = listOf("${it.reason} • ${Input.rupiah(it.cost)}", "${formatTime(it.atEpochMillis)} • ${it.actor}")
-            )
-        }
-    }
-
-    if (adding) {
-        var item by remember { mutableStateOf<IngredientEntity?>(null) }
-        var quantity by remember { mutableStateOf("") }
-        var reason by remember { mutableStateOf("") }
-        FormDialog("Catat waste", { adding = false }, {
-            repo.recordWaste(requireNotNull(item) { "Pilih bahan." }.id, Input.positive(quantity, "Jumlah"), reason)
-        }) {
-            Picker("Bahan", ingredients, item, { "${it.name} (${it.baseUnit})" }) { item = it }
-            Field(quantity, { quantity = it }, "Jumlah (${item?.baseUnit ?: "unit dasar"})", number = true)
-            Field(reason, { reason = it }, "Alasan (rusak, kedaluwarsa, salah masak)")
         }
     }
 }

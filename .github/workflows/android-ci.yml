@@ -21,6 +21,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+      - name: Cache Robolectric runtime
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest --no-daemon
       - name: Build debug APK
@@ -64,4 +69,5 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
+          profile: pixel_6
           script: gradle :app:connectedDebugAndroidTest --no-daemon

@@ -4,6 +4,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.chefos.app.domain.auth.Role
+import com.chefos.app.domain.auth.UserSession
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +26,7 @@ class AppSmokeTest {
         fun tap(text: String) = compose.onNodeWithText(text).performClick()
         fun nav(name: String) = compose.onNodeWithTag("nav_$name").performClick()
 
+        compose.runOnUiThread { compose.activity.session.user = UserSession(1, "Tes", Role.ADMIN) }
         see("Kitchen overview")
         nav("Recipes")
         see("COSTING")
@@ -43,5 +46,9 @@ class AppSmokeTest {
         see("LOSS")
         nav("Reports")
         see("Ringkasan")
+        tap("Penjualan")
+        see("REVENUE")
+        tap("Kinerja")
+        see("ANALYTICS")
     }
 }

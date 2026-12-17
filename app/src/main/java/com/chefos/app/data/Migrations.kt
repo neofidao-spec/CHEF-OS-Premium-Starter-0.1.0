@@ -119,3 +119,78 @@ private val STATEMENTS = listOf(
         "`action` TEXT NOT NULL, " +
         "`detail` TEXT NOT NULL)"
 )
+
+internal const val INSERT_DEFAULT_LOCATION = "INSERT OR IGNORE INTO locations (id, name) VALUES (1, 'Gudang Utama')"
+
+/** Adds users, locations, invoice receipts, sales, shifts, training and waste approval. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        STATEMENTS_2_3.forEach(db::execSQL)
+    }
+}
+
+private val STATEMENTS_2_3 = listOf(
+    "ALTER TABLE `stock_batches` ADD COLUMN `locationId` INTEGER NOT NULL DEFAULT 1",
+    "ALTER TABLE `stock_movements` ADD COLUMN `locationId` INTEGER NOT NULL DEFAULT 1",
+    "ALTER TABLE `waste_logs` ADD COLUMN `status` TEXT NOT NULL DEFAULT 'APPROVED'",
+    "ALTER TABLE `waste_logs` ADD COLUMN `decidedBy` TEXT",
+    "ALTER TABLE `waste_logs` ADD COLUMN `decidedAtEpochMillis` INTEGER",
+    "CREATE TABLE IF NOT EXISTS `locations` (" +
+        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`name` TEXT NOT NULL)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_locations_name` ON `locations` (`name`)",
+    "CREATE TABLE IF NOT EXISTS `users` (" +
+        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`name` TEXT NOT NULL, " +
+        "`role` TEXT NOT NULL, " +
+        "`pinSalt` TEXT NOT NULL, " +
+        "`pinHash` TEXT NOT NULL, " +
+        "`active` INTEGER NOT NULL, " +
+        "`failedAttempts` INTEGER NOT NULL, " +
+        "`lockedUntilEpochMillis` INTEGER NOT NULL)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_users_name` ON `users` (`name`)",
+    "CREATE TABLE IF NOT EXISTS `purchase_receipts` (" +
+        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`orderLineId` INTEGER NOT NULL, " +
+        "`quantity` REAL NOT NULL, " +
+        "`orderedPriceRupiah` INTEGER NOT NULL, " +
+        "`invoicePriceRupiah` INTEGER NOT NULL, " +
+        "`invoiceNumber` TEXT NOT NULL, " +
+        "`atEpochMillis` INTEGER NOT NULL, " +
+        "`actor` TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS `index_purchase_receipts_orderLineId` ON `purchase_receipts` (`orderLineId`)",
+    "CREATE TABLE IF NOT EXISTS `sales` (" +
+        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`recipeId` INTEGER NOT NULL, " +
+        "`recipeName` TEXT NOT NULL, " +
+        "`portions` REAL NOT NULL, " +
+        "`pricePerPortionRupiah` INTEGER NOT NULL, " +
+        "`theoreticalCost` REAL NOT NULL, " +
+        "`epochDay` INTEGER NOT NULL, " +
+        "`actor` TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS `index_sales_epochDay` ON `sales` (`epochDay`)",
+    "CREATE TABLE IF NOT EXISTS `sale_lines` (" +
+        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`saleId` INTEGER NOT NULL, " +
+        "`ingredientId` INTEGER NOT NULL, " +
+        "`quantity` REAL NOT NULL, " +
+        "`cost` REAL NOT NULL, " +
+        "FOREIGN KEY(`saleId`) REFERENCES `sales`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+    "CREATE INDEX IF NOT EXISTS `index_sale_lines_saleId` ON `sale_lines` (`saleId`)",
+    "CREATE TABLE IF NOT EXISTS `shifts` (" +
+        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`personName` TEXT NOT NULL, " +
+        "`station` TEXT NOT NULL, " +
+        "`epochDay` INTEGER NOT NULL, " +
+        "`hours` REAL NOT NULL, " +
+        "`hourlyRateRupiah` INTEGER NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS `index_shifts_epochDay` ON `shifts` (`epochDay`)",
+    "CREATE TABLE IF NOT EXISTS `training_records` (" +
+        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`personName` TEXT NOT NULL, " +
+        "`topic` TEXT NOT NULL, " +
+        "`epochDay` INTEGER NOT NULL, " +
+        "`trainer` TEXT NOT NULL, " +
+        "`notes` TEXT NOT NULL)",
+    INSERT_DEFAULT_LOCATION
+)

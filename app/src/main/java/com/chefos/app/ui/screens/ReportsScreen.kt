@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.chefos.app.data.*
+import com.chefos.app.domain.auth.Permission
+import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Champagne
@@ -22,7 +24,14 @@ import kotlinx.coroutines.withContext
 private const val THIRTY_DAYS_MILLIS = 30L * 24 * 60 * 60 * 1000
 
 @Composable
-fun ReportsScreen(repo: KitchenRepository, backup: BackupManager, modifier: Modifier = Modifier) {
+fun ReportsScreen(
+    repo: KitchenRepository,
+    backup: BackupManager,
+    user: UserSession,
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val finance = user.can(Permission.VIEW_FINANCE)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ingredients = rememberList(repo) { repo.ingredients.observeAll() }
@@ -62,19 +71,20 @@ fun ReportsScreen(repo: KitchenRepository, backup: BackupManager, modifier: Modi
     }
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> restoreFrom = uri }
 
+
     val since = System.currentTimeMillis() - THIRTY_DAYS_MILLIS
     val low = Summaries.belowPar(ingredients, batches)
     val expiring = Summaries.expiring(batches, repo.today())
 
     ScreenList(modifier) {
         item { Header("REPORTS", "Reports", "Periode 30 hari terakhir • data aktual di perangkat ini") }
-        item {
+        if (finance) item {
             InfoCard(
                 "Ringkasan",
                 listOf(
                     "Nilai stok saat ini: ${Input.rupiah(Summaries.stockValue(batches))}",
                     "Biaya produksi 30 hari: ${Input.rupiah(productions.filter { it.atEpochMillis >= since }.sumOf { it.totalCost })}",
-                    "Biaya waste 30 hari: ${Input.rupiah(waste.filter { it.atEpochMillis >= since }.sumOf { it.cost })}"
+                    "Biaya waste 30 hari: ${Input.rupiah(waste.filter { it.status == WasteStatus.APPROVED && it.atEpochMillis >= since }.sumOf { it.cost })}"
                 )
             )
         }
@@ -94,25 +104,30 @@ fun ReportsScreen(repo: KitchenRepository, backup: BackupManager, modifier: Modi
                 badgeColor = Warning
             )
         }
-        item { SectionTitle("DATA") }
-        item { PrimaryButton("Ekspor pergerakan stok (CSV)") { saveCsv.launch("chef-os-stok.csv") } }
-        item { PrimaryButton("Backup semua data") { saveBackup.launch("chef-os-backup.json") } }
-        item { PrimaryButton("Pulihkan dari backup") { openBackup.launch(arrayOf("*/*")) } }
-        status?.let { message -> item { Text(message, color = Champagne) } }
-        item { SectionTitle("AUDIT TRAIL") }
-        if (audit.isEmpty()) item { EmptyState("Belum ada aktivitas.") }
-        items(audit, key = { "a${it.id}" }) {
-            InfoCard(it.action, listOf(it.detail, "${formatTime(it.atEpochMillis)} • ${it.actor}"))
+        if (finance) {
+            item { SectionTitle("DATA") }
+            item { PrimaryButton("Ekspor pergerakan stok (CSV)") { saveCsv.launch("chef-os-stok.csv") } }
+            if (user.can(Permission.BACKUP_RESTORE)) {
+                item { PrimaryButton("Backup semua data") { saveBackup.launch("chef-os-backup.json") } }
+                item { PrimaryButton("Pulihkan dari backup") { openBackup.launch(arrayOf("*/*")) } }
+            }
+            status?.let { message -> item { Text(message, color = Champagne) } }
+            item { SectionTitle("AUDIT TRAIL") }
+            if (audit.isEmpty()) item { EmptyState("Belum ada aktivitas.") }
+            items(audit, key = { "a${it.id}" }) {
+                InfoCard(it.action, listOf(it.detail, "${formatTime(it.atEpochMillis)} • ${it.actor}"))
+            }
         }
     }
 
     restoreFrom?.let { uri ->
         ConfirmDialog("Pulihkan data", "Semua data saat ini akan diganti dengan isi backup.", { restoreFrom = null }) {
-            withContext(Dispatchers.IO) {
+            val accountsReplaced = withContext(Dispatchers.IO) {
                 val stream = checkNotNull(context.contentResolver.openInputStream(uri)) { "File tidak bisa dibaca." }
                 backup.restore(stream.use { it.readBytes().decodeToString() })
             }
             status = "Data berhasil dipulihkan."
+            if (accountsReplaced) onLogout()
         }
     }
 }

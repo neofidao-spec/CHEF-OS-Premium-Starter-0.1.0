@@ -103,6 +103,69 @@ interface KitchenDao {
 
     @Insert suspend fun insertSafetyLog(log: FoodSafetyLogEntity): Long
 
+    // Locations and users
+    @Query("SELECT * FROM locations ORDER BY id")
+    fun observeLocations(): Flow<List<LocationEntity>>
+
+    @Query("SELECT * FROM locations WHERE id = :id")
+    suspend fun location(id: Long): LocationEntity?
+
+    @Insert suspend fun insertLocation(location: LocationEntity): Long
+
+    @Query("SELECT * FROM users ORDER BY name COLLATE NOCASE")
+    fun observeUsers(): Flow<List<UserEntity>>
+
+    @Query("SELECT COUNT(*) FROM users")
+    suspend fun userCount(): Int
+
+    @Query("SELECT COUNT(*) FROM users WHERE role = 'ADMIN' AND active = 1")
+    suspend fun activeAdminCount(): Int
+
+    @Query("SELECT * FROM users WHERE id = :id")
+    suspend fun user(id: Long): UserEntity?
+
+    @Insert suspend fun insertUser(user: UserEntity): Long
+    @Update suspend fun updateUser(user: UserEntity)
+
+    // Receipts, waste approval, sales, shifts, training
+    @Query("SELECT * FROM purchase_receipts ORDER BY atEpochMillis DESC, id DESC")
+    fun observeReceipts(): Flow<List<PurchaseReceiptEntity>>
+
+    @Insert suspend fun insertReceipt(receipt: PurchaseReceiptEntity)
+
+    @Query("SELECT * FROM waste_logs WHERE id = :id")
+    suspend fun wasteById(id: Long): WasteEntity?
+
+    @Update suspend fun updateWaste(waste: WasteEntity)
+
+    @Query("SELECT * FROM sales ORDER BY epochDay DESC, id DESC")
+    fun observeSales(): Flow<List<SaleEntity>>
+
+    @Query("SELECT * FROM sale_lines")
+    fun observeSaleLines(): Flow<List<SaleLineEntity>>
+
+    @Insert suspend fun insertSale(sale: SaleEntity): Long
+    @Insert suspend fun insertSaleLines(lines: List<SaleLineEntity>)
+
+    @Query("DELETE FROM sales WHERE id = :id")
+    suspend fun deleteSale(id: Long)
+
+    @Query("SELECT * FROM stock_movements WHERE atEpochMillis >= :since")
+    fun observeMovementsSince(since: Long): Flow<List<StockMovementEntity>>
+
+    @Query("SELECT * FROM shifts ORDER BY epochDay DESC, id DESC")
+    fun observeShifts(): Flow<List<ShiftEntity>>
+
+    @Insert suspend fun insertShift(shift: ShiftEntity)
+
+    @Query("DELETE FROM shifts WHERE id = :id")
+    suspend fun deleteShift(id: Long)
+
+    @Query("SELECT * FROM training_records ORDER BY epochDay DESC, id DESC")
+    fun observeTraining(): Flow<List<TrainingEntity>>
+
+    @Insert suspend fun insertTraining(record: TrainingEntity)
+
     // Audit: insert and read only
     @Insert suspend fun insertAudit(event: AuditEventEntity)
 

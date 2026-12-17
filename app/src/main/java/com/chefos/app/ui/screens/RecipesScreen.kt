@@ -6,12 +6,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.chefos.app.data.*
+import com.chefos.app.domain.auth.Permission
+import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Negative
 
 @Composable
-fun RecipesScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
+fun RecipesScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier = Modifier) {
+    val canEdit = user.can(Permission.MANAGE_MASTER)
+    val finance = user.can(Permission.VIEW_FINANCE)
     val recipes = rememberList(repo) { repo.kitchen.observeRecipes() }
     val items = rememberList(repo) { repo.kitchen.observeRecipeItems() }
     val ingredients = rememberList(repo) { repo.ingredients.observeAll() }
@@ -22,13 +26,13 @@ fun RecipesScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
 
     ScreenList(modifier) {
         item { Header("COSTING", "Recipes", "Biaya teoretis memakai harga bahan terbaru") }
-        item { PrimaryButton("+  Buat resep", enabled = ingredients.isNotEmpty()) { adding = true } }
+        if (canEdit) item { PrimaryButton("+  Buat resep", enabled = ingredients.isNotEmpty()) { adding = true } }
         if (ingredients.isEmpty()) item { EmptyState("Tambahkan bahan baku di Inventory terlebih dahulu.") }
         else if (recipes.isEmpty()) item { EmptyState("Belum ada resep standar.") }
         items(recipes, key = { it.id }) { recipe ->
             val cost = Summaries.recipeCost(recipe, items, byId)
             val details = buildList {
-                if (cost != null) {
+                if (cost != null && finance) {
                     add("Total ${Input.rupiah(cost.ingredientTotal.toDouble())} • ${Input.rupiah(cost.portionCost.toDouble())} per porsi")
                     add(
                         cost.foodCostPercent?.let {
@@ -41,10 +45,15 @@ fun RecipesScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
                     add("• ${item.name}: ${Input.quantity(line.quantityBaseUnits)} ${item.baseUnit} (yield ${Input.quantity(line.yieldPercent)}%)")
                 }
             }
-            InfoCard(recipe.name, details, badge = "${Input.quantity(recipe.portions)} porsi") {
-                TextButton(onClick = { editing = recipe }) { Text("Ubah") }
-                TextButton(onClick = { deleting = recipe }) { Text("Hapus", color = Negative) }
-            }
+            InfoCard(
+                recipe.name, details, badge = "${Input.quantity(recipe.portions)} porsi",
+                actions = if (!canEdit) null else {
+                    {
+                        TextButton(onClick = { editing = recipe }) { Text("Ubah") }
+                        TextButton(onClick = { deleting = recipe }) { Text("Hapus", color = Negative) }
+                    }
+                }
+            )
         }
     }
 

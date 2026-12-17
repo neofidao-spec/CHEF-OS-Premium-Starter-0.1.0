@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chefos.app.ui.theme.*
@@ -139,10 +141,17 @@ fun ConfirmDialog(title: String, message: String, onDismiss: () -> Unit, onConfi
 }
 
 @Composable
-fun Field(value: String, onChange: (String) -> Unit, label: String, number: Boolean = false) {
+fun Field(value: String, onChange: (String) -> Unit, label: String, number: Boolean = false, secret: Boolean = false) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = when {
+                secret -> KeyboardType.NumberPassword
+                number -> KeyboardType.Decimal
+                else -> KeyboardType.Text
+            }
+        ),
+        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         modifier = Modifier.fillMaxWidth()
     )
 }
@@ -166,7 +175,7 @@ fun <T> Picker(label: String, options: List<T>, selected: T?, text: (T) -> Strin
 
 @Composable
 fun SectionTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    TabRow(selectedTabIndex = selected) {
+    ScrollableTabRow(selectedTabIndex = selected, edgePadding = 0.dp) {
         titles.forEachIndexed { index, title ->
             Tab(selected = index == selected, onClick = { onSelect(index) }, text = { Text(title, fontSize = 12.sp, maxLines = 1) })
         }

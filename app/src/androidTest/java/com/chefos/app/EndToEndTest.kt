@@ -12,7 +12,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Drives the real forms on a device: ingredient, stock, recipe, then production. */
+/** Drives the real forms on a device, from the first account to the performance report. */
 @RunWith(AndroidJUnit4::class)
 class EndToEndTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -39,9 +39,11 @@ class EndToEndTest {
     }
 
     @Test fun ingredientToProduction() {
-        tap("⚠ Isi nama petugas untuk mulai mencatat")
         type("Nama", "Fany")
-        save()
+        type("PIN (6–8 digit)", "123456")
+        type("Ulangi PIN", "123456")
+        compose.onNodeWithText("Buat akun admin").performScrollTo().performClick()
+        waitFor("Kitchen overview")
 
         nav("Inventory")
         tap("+  Tambah bahan baku")
@@ -78,6 +80,21 @@ class EndToEndTest {
         waitFor("Tersedia 800 g")
 
         nav("Reports")
-        waitFor("Ringkasan")
+        tap("Penjualan")
+        tap("+  Catat penjualan")
+        tap("Pilih…")
+        tap("Ayam goreng")
+        type("Porsi terjual", "10")
+        type("Harga per porsi (Rp)", "30000")
+        save()
+        waitFor("Ayam goreng • 10 porsi")
+        tap("Kinerja")
+        waitFor("Food cost aktual: 4%")
+
+        nav("Overview")
+        tap("Keluar")
+        type("PIN", "123456")
+        tap("Masuk")
+        waitFor("Kitchen overview")
     }
 }

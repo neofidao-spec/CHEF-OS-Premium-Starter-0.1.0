@@ -4,15 +4,18 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
         IngredientEntity::class, SupplierEntity::class, RecipeEntity::class, RecipeItemEntity::class,
         StockBatchEntity::class, StockMovementEntity::class, PurchaseOrderEntity::class,
         PurchaseOrderLineEntity::class, ProductionEntity::class, WasteEntity::class, TaskEntity::class,
-        FoodSafetyLogEntity::class, AuditEventEntity::class
+        FoodSafetyLogEntity::class, AuditEventEntity::class, LocationEntity::class, UserEntity::class,
+        PurchaseReceiptEntity::class, SaleEntity::class, SaleLineEntity::class, ShiftEntity::class,
+        TrainingEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class ChefDatabase : RoomDatabase() {
@@ -26,10 +29,17 @@ abstract class ChefDatabase : RoomDatabase() {
 
         fun getInstance(context: Context): ChefDatabase =
             INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(context.applicationContext, ChefDatabase::class.java, NAME)
-                    .addMigrations(MIGRATION_1_2)
+                INSTANCE ?: configure(Room.databaseBuilder(context.applicationContext, ChefDatabase::class.java, NAME))
                     .build()
                     .also { INSTANCE = it }
             }
+
+        /** Migrations plus the data every new database needs. */
+        fun configure(builder: Builder<ChefDatabase>): Builder<ChefDatabase> =
+            builder.addMigrations(MIGRATION_1_2, MIGRATION_2_3).addCallback(object : Callback() {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(INSERT_DEFAULT_LOCATION)
+                }
+            })
     }
 }

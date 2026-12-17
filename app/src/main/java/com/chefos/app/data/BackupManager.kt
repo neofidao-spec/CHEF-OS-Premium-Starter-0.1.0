@@ -3,13 +3,23 @@ package com.chefos.app.data
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import com.chefos.app.domain.auth.Access
+import com.chefos.app.domain.auth.Permission
+import com.chefos.app.domain.auth.Role
+import com.chefos.app.domain.auth.UserSession
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Full JSON backup and all-or-nothing restore of the local database. */
-class BackupManager(private val db: ChefDatabase) {
+class BackupManager(private val db: ChefDatabase, private val currentUser: () -> UserSession?) {
+
+    private fun authorize() {
+        val user = requireNotNull(currentUser()) { "Silakan masuk terlebih dahulu." }
+        require(Access.can(user.role, Permission.BACKUP_RESTORE)) { "Hanya Admin yang boleh backup dan pulihkan data." }
+    }
 
     fun export(): String {
+        authorize()
         val tables = JSONObject()
         db.runInTransaction {
             val sql = db.openHelper.writableDatabase
@@ -24,18 +34,33 @@ class BackupManager(private val db: ChefDatabase) {
         return JSONObject().put("app", APP).put("version", VERSION).put("tables", tables).toString()
     }
 
-    /** Replaces all local data. Any invalid row rolls the whole restore back. */
-    fun restore(json: String) {
+    /**
+     * Replaces the local data. Any invalid row rolls the whole restore back.
+     * Returns true when accounts were replaced too, so the caller must sign out.
+     */
+    fun restore(json: String): Boolean {
+        authorize()
         val root = runCatching { JSONObject(json) }.getOrNull()
         require(root != null && root.optString("app") == APP) { "File ini bukan backup CHEF OS." }
-        require(root.optInt("version") == VERSION) { "Versi backup tidak didukung." }
+        val version = root.optInt("version")
+        require(version == 2 || version == VERSION) { "Versi backup tidak didukung." }
         val tables = root.getJSONObject("tables")
-        require(TABLES.all { tables.has(it) }) { "File backup tidak lengkap." }
+        val expected = if (version == 2) V2_TABLES else TABLES
+        require(expected.all { tables.has(it) }) { "File backup tidak lengkap." }
+        // Version 2 backups have no accounts, so the current ones are kept.
+        val replaceUsers = "users" in expected
+        if (replaceUsers) {
+            val users = tables.getJSONArray("users")
+            require((0 until users.length()).any {
+                val user = users.getJSONObject(it)
+                user.optString("role") == Role.ADMIN.name && user.optInt("active") == 1
+            }) { "Backup tidak memiliki akun Admin aktif." }
+        }
 
         db.runInTransaction {
             val sql = db.openHelper.writableDatabase
-            TABLES.asReversed().forEach { sql.execSQL("DELETE FROM `$it`") }
-            for (table in TABLES) {
+            TABLES.asReversed().filter { it != "users" || replaceUsers }.forEach { sql.execSQL("DELETE FROM `$it`") }
+            for (table in expected) {
                 val columns = sql.query("SELECT * FROM `$table` LIMIT 0").use { it.columnNames.toSet() }
                 val rows = tables.getJSONArray(table)
                 for (i in 0 until rows.length()) {
@@ -54,7 +79,9 @@ class BackupManager(private val db: ChefDatabase) {
                     sql.insert(table, SQLiteDatabase.CONFLICT_ABORT, values)
                 }
             }
+            sql.execSQL(INSERT_DEFAULT_LOCATION)
         }
+        return replaceUsers
     }
 
     private fun row(cursor: Cursor): JSONObject {
@@ -73,13 +100,15 @@ class BackupManager(private val db: ChefDatabase) {
 
     private companion object {
         const val APP = "CHEF OS"
-        const val VERSION = 2
+        const val VERSION = 3
 
         /** Parents come before children. */
-        val TABLES = listOf(
+        val V2_TABLES = listOf(
             "ingredients", "suppliers", "recipes", "recipe_items", "stock_batches", "stock_movements",
             "purchase_orders", "purchase_order_lines", "productions", "waste_logs", "tasks",
             "food_safety_logs", "audit_events"
         )
+        val TABLES = listOf("locations", "users") + V2_TABLES +
+            listOf("purchase_receipts", "sales", "sale_lines", "shifts", "training_records")
     }
 }

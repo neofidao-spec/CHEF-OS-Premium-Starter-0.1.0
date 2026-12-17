@@ -7,8 +7,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chefos.app.data.AuthRepository
 import com.chefos.app.data.KitchenRepository
 import com.chefos.app.data.Summaries
+import com.chefos.app.data.WasteStatus
+import com.chefos.app.domain.auth.Permission
+import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.*
@@ -16,8 +20,9 @@ import com.chefos.app.ui.theme.*
 @Composable
 fun DashboardScreen(
     repo: KitchenRepository,
-    actor: String,
-    onActorChange: (String) -> Unit,
+    auth: AuthRepository,
+    user: UserSession,
+    onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val ingredients = rememberList(repo) { repo.ingredients.observeAll() }
@@ -25,21 +30,23 @@ fun DashboardScreen(
     val items = rememberList(repo) { repo.kitchen.observeRecipeItems() }
     val batches = rememberList(repo) { repo.kitchen.observeBatches() }
     val movements = rememberList(repo) { repo.kitchen.observeMovements(1) }
+    val waste = rememberList(repo) { repo.kitchen.observeWaste() }
     val byId = ingredients.associateBy { it.id }
     val foodCosts = recipes.mapNotNull { Summaries.recipeCost(it, items, byId)?.foodCostPercent?.toDouble() }
-    var editingActor by remember { mutableStateOf(false) }
+    var changingPin by remember { mutableStateOf(false) }
 
     ScreenList(modifier) {
         item {
             Column {
                 Text("CHEF OS", color = Champagne, fontSize = 12.sp, letterSpacing = 3.sp)
                 Text("Kitchen overview", color = TextPrimary, fontSize = 26.sp)
-                Text("Executive command center", color = TextMuted, fontSize = 12.sp)
+                Text("${user.name} • ${user.role.label}", color = TextMuted, fontSize = 12.sp)
             }
         }
         item {
-            TextButton(onClick = { editingActor = true }) {
-                Text(if (actor.isBlank()) "⚠ Isi nama petugas untuk mulai mencatat" else "Petugas: $actor (ubah)")
+            Row {
+                TextButton(onClick = onLogout) { Text("Keluar") }
+                TextButton(onClick = { changingPin = true }) { Text("Ganti PIN") }
             }
         }
         item {
@@ -48,7 +55,7 @@ fun DashboardScreen(
                 MetricCard("Recipes", recipes.size.toString(), "Standard recipes", true, Modifier.weight(1f))
             }
         }
-        item {
+        if (user.can(Permission.VIEW_FINANCE)) item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricCard(
                     "Food cost (teoretis)",
@@ -75,16 +82,21 @@ fun DashboardScreen(
                 badgeColor = if (low + expiring > 0) Warning else Positive
             )
         }
+        val pending = waste.count { it.status == WasteStatus.PENDING }
+        if (pending > 0) item {
+            InfoCard("Waste menunggu persetujuan", listOf("$pending pengajuan di Tasks → Waste"), badge = "CEK", badgeColor = Warning)
+        }
     }
 
-    if (editingActor) {
-        var name by remember { mutableStateOf(actor) }
-        FormDialog("Nama petugas", { editingActor = false }, {
-            require(name.isNotBlank()) { "Nama wajib diisi." }
-            onActorChange(name.trim())
+    if (changingPin) {
+        var pin by remember { mutableStateOf("") }
+        var repeat by remember { mutableStateOf("") }
+        FormDialog("Ganti PIN", { changingPin = false }, {
+            require(pin == repeat) { "PIN tidak sama." }
+            auth.setPin(user.userId, pin)
         }) {
-            Text("Nama ini dicatat pada setiap perubahan data.")
-            Field(name, { name = it }, "Nama")
+            Field(pin, { pin = it }, "PIN baru (6–8 digit)", secret = true)
+            Field(repeat, { repeat = it }, "Ulangi PIN baru", secret = true)
         }
     }
 }

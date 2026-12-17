@@ -28,10 +28,11 @@ class MigrationTest {
             old.execSQL("INSERT INTO ingredients VALUES (1,'Ayam','Meat & Poultry','kg','g',60000,1000.0,0.0,1)")
             old.version = 1
         }
-        val db = Room.databaseBuilder(context, ChefDatabase::class.java, "migration.db")
-            .addMigrations(MIGRATION_1_2).allowMainThreadQueries().build()
+        val db = ChefDatabase.configure(Room.databaseBuilder(context, ChefDatabase::class.java, "migration.db"))
+            .allowMainThreadQueries().build()
         try {
             assertEquals("Ayam", db.ingredientDao().byId(1)?.name)
+            assertEquals(DEFAULT_LOCATION_NAME, db.kitchenDao().location(DEFAULT_LOCATION_ID)?.name)
         } finally {
             db.close()
         }
