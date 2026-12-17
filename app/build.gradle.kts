@@ -58,6 +58,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     testImplementation("junit:junit:4.13.2")
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.sqlite.framework)
     testImplementation(libs.androidx.test.core)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
