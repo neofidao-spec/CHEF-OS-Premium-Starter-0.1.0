@@ -11,12 +11,19 @@ import org.json.JSONObject
 
 /** Encrypted JSON backup and all-or-nothing restore of the local database. */
 class BackupManager(private val db: ChefDatabase, private val currentUser: () -> UserSession?) {
-    private fun authorize() {
-        val user = requireNotNull(currentUser()) { "Silakan masuk terlebih dahulu." }
-        require(Access.can(user.role, Permission.BACKUP_RESTORE)) { "Hanya Admin yang boleh backup dan pulihkan data." }
+    private suspend fun authorize() {
+        val session = requireNotNull(currentUser()) { "Silakan masuk terlebih dahulu." }
+        val persisted = requireNotNull(db.kitchenDao().user(session.userId)) {
+            "Akun tidak lagi tersedia. Silakan masuk kembali."
+        }
+        require(persisted.active) { "Akun ini telah dinonaktifkan. Silakan masuk kembali." }
+        val role = Role.valueOf(persisted.role)
+        require(Access.can(role, Permission.BACKUP_RESTORE)) {
+            "Hanya Admin yang boleh backup dan pulihkan data."
+        }
     }
 
-    fun export(password: String): String {
+    suspend fun export(password: String): String {
         authorize()
         BackupCrypto.validatePassword(password)
         val tables = JSONObject()
@@ -35,7 +42,7 @@ class BackupManager(private val db: ChefDatabase, private val currentUser: () ->
     }
 
     /** Old plaintext v2/v3 backups remain importable; all new exports use authenticated encryption. */
-    fun restore(encoded: String, password: String): Boolean {
+    suspend fun restore(encoded: String, password: String): Boolean {
         authorize()
         require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_BACKUP_BYTES) { "File backup terlalu besar (maksimal 32 MB)." }
         val json = BackupCrypto.decryptOrLegacy(encoded, password)
