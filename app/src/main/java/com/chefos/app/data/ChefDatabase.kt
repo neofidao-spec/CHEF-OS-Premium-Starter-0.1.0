@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
     entities = [
@@ -29,10 +30,30 @@ abstract class ChefDatabase : RoomDatabase() {
 
         fun getInstance(context: Context): ChefDatabase =
             INSTANCE ?: synchronized(this) {
-                INSTANCE ?: configure(Room.databaseBuilder(context.applicationContext, ChefDatabase::class.java, NAME))
-                    .build()
-                    .also { INSTANCE = it }
+                INSTANCE ?: openEncryptedDatabase(context.applicationContext).also { INSTANCE = it }
             }
+
+        private fun openEncryptedDatabase(context: Context): ChefDatabase {
+            val encryption = DatabaseEncryption()
+            val passphrase = encryption.prepare(context)
+            var database: ChefDatabase? = null
+            try {
+                database = configure(
+                    Room.databaseBuilder(context, ChefDatabase::class.java, NAME)
+                        .openHelperFactory(SupportOpenHelperFactory(passphrase))
+                ).build()
+
+                // Force SQLCipher open and Room schema migrations before discarding recovery data.
+                database.openHelper.writableDatabase
+                encryption.complete(context)
+                return database
+            } catch (error: Exception) {
+                database?.close()
+                throw error
+            } finally {
+                passphrase.fill(0)
+            }
+        }
 
         /** Migrations plus the data every new database needs. */
         fun configure(builder: Builder<ChefDatabase>): Builder<ChefDatabase> =
