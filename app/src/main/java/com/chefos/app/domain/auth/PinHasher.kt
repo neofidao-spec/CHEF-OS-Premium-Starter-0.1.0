@@ -22,7 +22,7 @@ object PinHasher {
             SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded.toHex()
         } finally {
             spec.clearPassword()
-            characters.fill('\\u0000')
+            characters.fill('\u0000')
         }
     }
 
