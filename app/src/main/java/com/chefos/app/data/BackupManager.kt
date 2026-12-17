@@ -1,5 +1,4 @@
 package com.chefos.app.data
-
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
@@ -10,36 +9,36 @@ import com.chefos.app.domain.auth.UserSession
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Full JSON backup and all-or-nothing restore of the local database. */
+/** Encrypted JSON backup and all-or-nothing restore of the local database. */
 class BackupManager(private val db: ChefDatabase, private val currentUser: () -> UserSession?) {
-
     private fun authorize() {
         val user = requireNotNull(currentUser()) { "Silakan masuk terlebih dahulu." }
         require(Access.can(user.role, Permission.BACKUP_RESTORE)) { "Hanya Admin yang boleh backup dan pulihkan data." }
     }
 
-    fun export(): String {
+    fun export(password: String): String {
         authorize()
+        BackupCrypto.validatePassword(password)
         val tables = JSONObject()
         db.runInTransaction {
             val sql = db.openHelper.writableDatabase
             for (table in TABLES) {
                 val rows = JSONArray()
-                sql.query("SELECT * FROM `$table`").use { cursor ->
-                    while (cursor.moveToNext()) rows.put(row(cursor))
-                }
+                sql.query("SELECT * FROM `$table`").use { cursor -> while (cursor.moveToNext()) rows.put(row(cursor)) }
                 tables.put(table, rows)
             }
         }
-        return JSONObject().put("app", APP).put("version", VERSION).put("tables", tables).toString()
+        val payload = JSONObject().put("app", APP).put("version", VERSION).put("tables", tables).toString()
+        val encrypted = BackupCrypto.encrypt(payload, password)
+        require(encrypted.toByteArray(Charsets.UTF_8).size <= MAX_BACKUP_BYTES) { "Ukuran backup melebihi batas 32 MB." }
+        return encrypted
     }
 
-    /**
-     * Replaces the local data. Any invalid row rolls the whole restore back.
-     * Returns true when accounts were replaced too, so the caller must sign out.
-     */
-    fun restore(json: String): Boolean {
+    /** Old plaintext v2/v3 backups remain importable; all new exports use authenticated encryption. */
+    fun restore(encoded: String, password: String): Boolean {
         authorize()
+        require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_BACKUP_BYTES) { "File backup terlalu besar (maksimal 32 MB)." }
+        val json = BackupCrypto.decryptOrLegacy(encoded, password)
         val root = runCatching { JSONObject(json) }.getOrNull()
         require(root != null && root.optString("app") == APP) { "File ini bukan backup CHEF OS." }
         val version = root.optInt("version")
@@ -47,16 +46,14 @@ class BackupManager(private val db: ChefDatabase, private val currentUser: () ->
         val tables = root.getJSONObject("tables")
         val expected = if (version == 2) V2_TABLES else TABLES
         require(expected.all { tables.has(it) }) { "File backup tidak lengkap." }
-        // Version 2 backups have no accounts, so the current ones are kept.
         val replaceUsers = "users" in expected
         if (replaceUsers) {
             val users = tables.getJSONArray("users")
-            require((0 until users.length()).any {
-                val user = users.getJSONObject(it)
+            require((0 until users.length()).any { i ->
+                val user = users.getJSONObject(i)
                 user.optString("role") == Role.ADMIN.name && user.optInt("active") == 1
             }) { "Backup tidak memiliki akun Admin aktif." }
         }
-
         db.runInTransaction {
             val sql = db.openHelper.writableDatabase
             TABLES.asReversed().filter { it != "users" || replaceUsers }.forEach { sql.execSQL("DELETE FROM `$it`") }
@@ -98,16 +95,12 @@ class BackupManager(private val db: ChefDatabase, private val currentUser: () ->
         return result
     }
 
-    private companion object {
-        const val APP = "CHEF OS"
-        const val VERSION = 3
-
-        /** Parents come before children. */
-        val V2_TABLES = listOf(
-            "ingredients", "suppliers", "recipes", "recipe_items", "stock_batches", "stock_movements",
-            "purchase_orders", "purchase_order_lines", "productions", "waste_logs", "tasks",
-            "food_safety_logs", "audit_events"
-        )
+    companion object {
+        const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
+        private const val APP = "CHEF OS"
+        private const val VERSION = 3
+        val V2_TABLES = listOf("ingredients", "suppliers", "recipes", "recipe_items", "stock_batches", "stock_movements",
+            "purchase_orders", "purchase_order_lines", "productions", "waste_logs", "tasks", "food_safety_logs", "audit_events")
         val TABLES = listOf("locations", "users") + V2_TABLES +
             listOf("purchase_receipts", "sales", "sale_lines", "shifts", "training_records")
     }

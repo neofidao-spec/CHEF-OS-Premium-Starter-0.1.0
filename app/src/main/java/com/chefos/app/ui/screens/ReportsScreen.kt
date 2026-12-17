@@ -4,7 +4,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +43,11 @@ fun ReportsScreen(
     val audit = rememberList(repo) { repo.kitchen.observeAudit(50) }
     var status by remember { mutableStateOf<String?>(null) }
     var restoreFrom by remember { mutableStateOf<Uri?>(null) }
+    var showExportPassword by remember { mutableStateOf(false) }
+    var exportPassword by remember { mutableStateOf("") }
+    var exportPasswordConfirm by remember { mutableStateOf("") }
+    var pendingBackupPassword by remember { mutableStateOf<String?>(null) }
+    var restorePassword by remember { mutableStateOf("") }
 
     fun run(success: String, block: suspend () -> Unit) {
         scope.launch {
@@ -67,7 +74,9 @@ fun ReportsScreen(
         }
     }
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) run("Backup tersimpan.") { write(uri, backup.export()) }
+        val password = pendingBackupPassword
+        pendingBackupPassword = null
+        if (uri != null && password != null) run("Backup terenkripsi tersimpan.") { write(uri, backup.export(password)) }
     }
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> restoreFrom = uri }
 
@@ -108,7 +117,7 @@ fun ReportsScreen(
             item { SectionTitle("DATA") }
             item { PrimaryButton("Ekspor pergerakan stok (CSV)") { saveCsv.launch("chef-os-stok.csv") } }
             if (user.can(Permission.BACKUP_RESTORE)) {
-                item { PrimaryButton("Backup semua data") { saveBackup.launch("chef-os-backup.json") } }
+                item { PrimaryButton("Backup terenkripsi") { showExportPassword = true } }
                 item { PrimaryButton("Pulihkan dari backup") { openBackup.launch(arrayOf("*/*")) } }
             }
             status?.let { message -> item { Text(message, color = Champagne) } }
@@ -120,14 +129,62 @@ fun ReportsScreen(
         }
     }
 
-    restoreFrom?.let { uri ->
-        ConfirmDialog("Pulihkan data", "Semua data saat ini akan diganti dengan isi backup.", { restoreFrom = null }) {
-            val accountsReplaced = withContext(Dispatchers.IO) {
-                val stream = checkNotNull(context.contentResolver.openInputStream(uri)) { "File tidak bisa dibaca." }
-                backup.restore(stream.use { it.readBytes().decodeToString() })
+    if (showExportPassword) {
+        FormDialog(
+            title = "Buat backup terenkripsi",
+            onDismiss = { showExportPassword = false; exportPassword = ""; exportPasswordConfirm = "" },
+            confirmLabel = "Lanjutkan",
+            onSubmit = {
+                BackupCrypto.validatePassword(exportPassword)
+                require(exportPassword == exportPasswordConfirm) { "Konfirmasi kata sandi tidak sama." }
+                pendingBackupPassword = exportPassword
+                showExportPassword = false
+                saveBackup.launch("chef-os-backup.json")
             }
-            status = "Data berhasil dipulihkan."
-            if (accountsReplaced) onLogout()
+        ) {
+            Text("Gunakan kata sandi minimal 12 karakter. Simpan kata sandi ini; file tidak dapat dipulihkan tanpanya.")
+            OutlinedTextField(value = exportPassword, onValueChange = { exportPassword = it },
+                label = { Text("Kata sandi backup") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = exportPasswordConfirm, onValueChange = { exportPasswordConfirm = it },
+                label = { Text("Ulangi kata sandi") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        }
+    }
+
+    restoreFrom?.let { uri ->
+        FormDialog(
+            title = "Pulihkan backup",
+            onDismiss = { restoreFrom = null; restorePassword = "" },
+            confirmLabel = "Pulihkan",
+            onSubmit = {
+                val accountsReplaced = withContext(Dispatchers.IO) {
+                    val stream = checkNotNull(context.contentResolver.openInputStream(uri)) { "File tidak bisa dibaca." }
+                    val bytes = stream.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            require(output.size() + count <= BackupManager.MAX_BACKUP_BYTES) {
+                                "File backup terlalu besar (maksimal 32 MB)."
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                    backup.restore(bytes.toString(Charsets.UTF_8), restorePassword)
+                }
+                status = "Data berhasil dipulihkan."
+                restoreFrom = null
+                restorePassword = ""
+                if (accountsReplaced) onLogout()
+            }
+        ) {
+            Text("Data perangkat akan diganti. Backup lama tanpa enkripsi juga dapat dipulihkan.")
+            OutlinedTextField(value = restorePassword, onValueChange = { restorePassword = it },
+                label = { Text("Kata sandi backup (jika terenkripsi)") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
         }
     }
 }

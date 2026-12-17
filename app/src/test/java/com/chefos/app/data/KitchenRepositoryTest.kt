@@ -105,16 +105,17 @@ class KitchenRepositoryTest {
         repo.addTask("Prep saus", "Hot kitchen", "Fany", null)
         AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
         val backup = BackupManager(db) { user }
-        val json = backup.export()
+        val password = "chef-backup-password-2026"
+        val json = backup.export(password)
 
         repo.recordWaste(id, 100.0, "Tumpah")
-        assertTrue(backup.restore(json))
+        assertTrue(backup.restore(json, password))
 
         assertEquals(100.0, onHand(id), 1e-6)
         assertEquals(30_000L, repo.kitchen.batches(id).single().expiryEpochDay)
         assertEquals(0, repo.kitchen.observeWaste().first().size)
         assertEquals(1, repo.kitchen.observeTasks().first().size)
-        assertThrows(IllegalArgumentException::class.java) { backup.restore("{}") }
+        assertThrows(IllegalArgumentException::class.java) { backup.restore("{}", password) }
         assertEquals("\"'=1+1\"", CsvExport.text("=1+1"))
     }
 
@@ -228,13 +229,14 @@ class KitchenRepositoryTest {
         repo.addOpeningStock(id, 100.0, null)
         AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
         val backup = BackupManager(db) { user }
-        val validJson = backup.export()
+        val password = "chef-backup-password-2026"
+        val validJson = backup.export(password)
 
         val corrupted = org.json.JSONObject(validJson)
         corrupted.getJSONObject("tables").getJSONArray("ingredients")
             .getJSONObject(0).put("unexpectedColumn", true)
         assertThrows(IllegalArgumentException::class.java) {
-            backup.restore(corrupted.toString())
+            backup.restore(corrupted.toString(), password)
         }
 
         // Restore must be atomic: the original ingredient and stock remain intact.
@@ -243,7 +245,24 @@ class KitchenRepositoryTest {
 
         user = staff
         assertThrows(IllegalArgumentException::class.java) { backup.export() }
-        assertThrows(IllegalArgumentException::class.java) { backup.restore(validJson) }
+        assertThrows(IllegalArgumentException::class.java) { backup.restore(validJson, password) }
+    }
+
+    @Test fun encryptedBackupRejectsWrongPasswordAndTampering() {
+        val password = "chef-backup-password-2026"
+        val plain = """{"app":"CHEF OS","version":3,"tables":{}}"""
+        val encrypted = BackupCrypto.encrypt(plain, password)
+        assertEquals(plain, BackupCrypto.decryptOrLegacy(encrypted, password))
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupCrypto.decryptOrLegacy(encrypted, "incorrect-password")
+        }
+        val tampered = org.json.JSONObject(encrypted)
+            .put("ciphertext", android.util.Base64.encodeToString("tampered".toByteArray(), android.util.Base64.NO_WRAP))
+            .toString()
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupCrypto.decryptOrLegacy(tampered, password)
+        }
+        assertThrows(IllegalArgumentException::class.java) { BackupCrypto.encrypt(plain, "short") }
     }
 
     @Test fun backupFromPreviousReleaseKeepsAccounts() = runBlocking<Unit> {
@@ -252,7 +271,8 @@ class KitchenRepositoryTest {
         AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
         val backup = BackupManager(db) { user }
 
-        val old = org.json.JSONObject(backup.export()).put("version", 2)
+        val password = "chef-backup-password-2026"
+        val old = org.json.JSONObject(BackupCrypto.decryptOrLegacy(backup.export(password), password)).put("version", 2)
         val tables = old.getJSONObject("tables")
         listOf("locations", "users", "purchase_receipts", "sales", "sale_lines", "shifts", "training_records")
             .forEach { tables.remove(it) }
@@ -261,7 +281,7 @@ class KitchenRepositoryTest {
             for (i in 0 until rows.length()) rows.getJSONObject(i).remove("locationId")
         }
 
-        assertFalse(backup.restore(old.toString()))
+        assertFalse(backup.restore(old.toString(), ""))
         assertEquals(DEFAULT_LOCATION_ID, repo.kitchen.batches(id).single().locationId)
         assertEquals(1, repo.kitchen.userCount())
         assertEquals(DEFAULT_LOCATION_NAME, repo.kitchen.location(DEFAULT_LOCATION_ID)?.name)
