@@ -63,8 +63,11 @@ fun SalesScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
 
 @Composable
 fun PerformanceScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
-    val fromDay = repo.today() - (PERIOD_DAYS - 1)
-    val sinceMillis = LocalDate.ofEpochDay(fromDay).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val today = repo.today()
+    val fromDay = today - (PERIOD_DAYS - 1)
+    val zone = ZoneId.systemDefault()
+    val sinceMillis = LocalDate.ofEpochDay(fromDay).atStartOfDay(zone).toInstant().toEpochMilli()
+    val untilExclusiveMillis = LocalDate.ofEpochDay(today).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     val sales = rememberList(repo) { repo.kitchen.observeSales() }
     val lines = rememberList(repo) { repo.kitchen.observeSaleLines() }
     val movements = rememberList(sinceMillis) { repo.kitchen.observeMovementsSince(sinceMillis) }
@@ -74,11 +77,11 @@ fun PerformanceScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     val recipes = rememberList(repo) { repo.kitchen.observeRecipes() }
     val items = rememberList(repo) { repo.kitchen.observeRecipeItems() }
 
-    val result = Summaries.performance(sales, movements, shifts, fromDay)
+    val result = Summaries.performance(sales, movements, shifts, fromDay, today, untilExclusiveMillis)
     val byId = ingredients.associateBy { it.id }
-    val usage = Summaries.usage(sales, lines, movements, fromDay)
+    val usage = Summaries.usage(sales, lines, movements, fromDay, today, untilExclusiveMillis)
         .sortedByDescending { Math.abs(it.actual - it.theoretical) }
-    val invoiceVariance = receipts.filter { it.atEpochMillis >= sinceMillis }
+    val invoiceVariance = receipts.filter { it.atEpochMillis >= sinceMillis && it.atEpochMillis < untilExclusiveMillis }
         .sumOf { (it.invoicePriceRupiah - it.orderedPriceRupiah) * it.quantity }
 
     fun percent(value: Double?) = value?.let { "${Input.quantity(it)}%" } ?: "—"
