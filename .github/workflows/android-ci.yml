@@ -19,12 +19,15 @@ jobs:
           java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Cache Robolectric runtime
+        uses: actions/cache@v4
         with:
-          gradle-version: "8.13"
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Run unit tests
-        run: gradle :app:testDebugUnitTest --no-daemon
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
       - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug --no-daemon
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -52,8 +55,6 @@ jobs:
           java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.13"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -64,4 +65,30 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          script: gradle :app:connectedDebugAndroidTest --no-daemon
+          profile: pixel_6
+          script: ./ci/emulator-tests.sh
+      - name: Print screenshot previews
+        if: always()
+        run: ./ci/print-screenshots.sh
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chef-os-screenshots
+          path: app/build/screenshots
+          if-no-files-found: warn
+      - name: Capture emulator logcat on failure
+        if: failure()
+        run: |
+          mkdir -p app/build/diagnostics
+          adb logcat -d > app/build/diagnostics/emulator-logcat.txt
+      - name: Upload emulator test diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator-test-diagnostics
+          path: |
+            app/build/reports/androidTests/connected
+            app/build/outputs/androidTest-results/connected
+            app/build/diagnostics/emulator-logcat.txt
+          if-no-files-found: warn

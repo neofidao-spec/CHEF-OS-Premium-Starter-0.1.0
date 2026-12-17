@@ -1,5 +1,6 @@
 package com.chefos.app
 
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,36 +13,57 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Drives the real forms on a device: ingredient, stock, recipe, then production. */
+/** Drives the real forms on a device, from the first account to the performance report. */
 @RunWith(AndroidJUnit4::class)
 class EndToEndTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    private fun waitFor(text: String) = compose.waitUntil(15_000) {
-        compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+    private var stage = "launching application"
+
+    private fun waitFor(text: String) {
+        stage = "waiting for visible text: $text"
+        try {
+            compose.waitUntil(30_000) {
+                compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (error: Exception) {
+            throw AssertionError("E2E timed out while $stage", error)
+        }
     }
 
     private fun tap(text: String) {
+        stage = "tapping: $text"
         waitFor(text)
         compose.onNodeWithText(text).performClick()
     }
 
     private fun type(label: String, value: String) {
+        stage = "entering text in: $label"
         waitFor(label)
         compose.onNodeWithText(label).performTextInput(value)
     }
 
-    private fun nav(name: String) = compose.onNodeWithTag("nav_$name").performClick()
+    private fun nav(name: String) {
+        stage = "opening navigation: $name"
+        compose.onNodeWithTag("nav_$name").performClick()
+    }
 
     private fun save() {
+        stage = "saving form"
         tap("Simpan")
-        compose.waitUntil(15_000) { compose.onAllNodes(hasText("Simpan")).fetchSemanticsNodes().isEmpty() }
+        stage = "waiting for form to close after save"
+        compose.waitUntil(30_000) {
+            compose.onAllNodes(hasText("Simpan")).fetchSemanticsNodes().isEmpty()
+        }
     }
 
     @Test fun ingredientToProduction() {
-        tap("⚠ Isi nama petugas untuk mulai mencatat")
         type("Nama", "Fany")
-        save()
+        type("PIN (6–8 digit)", "123456")
+        type("Ulangi PIN", "123456")
+        stage = "creating first admin account"
+        compose.onNodeWithText("Buat akun admin").performScrollTo().performClick()
+        waitFor("Selamat datang, Fany")
 
         nav("Inventory")
         tap("+  Tambah bahan baku")
@@ -50,7 +72,8 @@ class EndToEndTest {
         save()
         waitFor("par 0 g")
 
-        tap("Stok")
+        stage = "opening the stock tab"
+        compose.onNode(hasText("Stok") and !hasTestTag("nav_Inventory")).performClick()
         tap("Stok awal")
         type("Jumlah (g)", "1000")
         save()
@@ -78,6 +101,21 @@ class EndToEndTest {
         waitFor("Tersedia 800 g")
 
         nav("Reports")
-        waitFor("Ringkasan")
+        tap("Penjualan")
+        tap("+  Catat penjualan")
+        tap("Pilih…")
+        tap("Ayam goreng")
+        type("Porsi terjual", "10")
+        type("Harga per porsi (Rp)", "30000")
+        save()
+        waitFor("Ayam goreng • 10 porsi")
+        tap("Kinerja")
+        waitFor("Food cost aktual: 4%")
+
+        nav("Overview")
+        tap("Keluar")
+        type("PIN", "123456")
+        tap("Masuk")
+        waitFor("Selamat datang, Fany")
     }
 }

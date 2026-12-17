@@ -13,8 +13,8 @@ android {
         applicationId = "com.chefos.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.7.0"
+        versionCode = 5
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -58,6 +58,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     testImplementation("junit:junit:4.13.2")
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.sqlite.framework)
     testImplementation(libs.androidx.test.core)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)

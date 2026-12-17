@@ -6,12 +6,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.chefos.app.data.*
+import com.chefos.app.domain.auth.Permission
+import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Negative
 
 @Composable
-fun PurchasingScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
+fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier = Modifier) {
+    val canBuy = user.can(Permission.PURCHASE)
+    val finance = user.can(Permission.VIEW_FINANCE)
+    val locations = rememberList(repo) { repo.kitchen.observeLocations() }
     val suppliers = rememberList(repo) { repo.kitchen.observeSuppliers() }
     val orders = rememberList(repo) { repo.kitchen.observeOrders() }
     val lines = rememberList(repo) { repo.kitchen.observeOrderLines() }
@@ -23,20 +28,20 @@ fun PurchasingScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
 
     ScreenList(modifier) {
         item { Header("PURCHASING", "Orders", "${suppliers.size} supplier • ${orders.count { it.status == OrderStatus.OPEN }} PO terbuka") }
-        item { PrimaryButton("+  Tambah supplier") { addingSupplier = true } }
-        item { PrimaryButton("+  Buat purchase order", enabled = suppliers.isNotEmpty() && ingredients.isNotEmpty()) { addingOrder = true } }
+        if (canBuy) item { PrimaryButton("+  Tambah supplier") { addingSupplier = true } }
+        if (canBuy) item { PrimaryButton("+  Buat purchase order", enabled = suppliers.isNotEmpty() && ingredients.isNotEmpty()) { addingOrder = true } }
         if (orders.isEmpty()) item { EmptyState("Belum ada pesanan. Perlu minimal satu supplier dan satu bahan.") }
         items(orders, key = { it.id }) { order ->
             val own = lines.filter { it.orderId == order.id }
             InfoCard(
                 title = "PO-${order.id} • ${suppliers.firstOrNull { it.id == order.supplierId }?.name ?: ""}",
-                lines = listOf(
+                lines = listOfNotNull(
                     formatTime(order.createdAtEpochMillis),
-                    "Total ${Input.rupiah(own.sumOf { it.quantity * it.pricePerUnitRupiah })}"
+                    "Total ${Input.rupiah(own.sumOf { it.quantity * it.pricePerUnitRupiah })}".takeIf { finance }
                 ),
                 badge = order.status
             ) {
-                if (order.status == OrderStatus.OPEN) TextButton(onClick = { cancelling = order }) { Text("Batalkan", color = Negative) }
+                if (canBuy && order.status == OrderStatus.OPEN) TextButton(onClick = { cancelling = order }) { Text("Batalkan", color = Negative) }
             }
             own.forEach { line ->
                 val item = ingredients.firstOrNull { it.id == line.ingredientId }
@@ -65,11 +70,22 @@ fun PurchasingScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
         val item = ingredients.firstOrNull { it.id == line.ingredientId }
         var quantity by remember { mutableStateOf(Input.editable(line.quantity - line.receivedQuantity)) }
         var expiry by remember { mutableStateOf("") }
+        var price by remember { mutableStateOf(line.pricePerUnitRupiah.toString()) }
+        var invoice by remember { mutableStateOf("") }
+        var location by remember { mutableStateOf<LocationEntity?>(null) }
+        val place = location ?: locations.firstOrNull()
         FormDialog("Terima ${item?.name}", { receiving = null }, {
-            repo.receive(line.id, Input.positive(quantity, "Jumlah"), Input.epochDay(expiry))
+            repo.receive(
+                line.id, Input.positive(quantity, "Jumlah"), Input.epochDay(expiry),
+                if (finance) requireNotNull(price.toLongOrNull()) { "Isi harga invoice." } else null, invoice,
+                place?.id ?: DEFAULT_LOCATION_ID
+            )
         }) {
             Field(quantity, { quantity = it }, "Jumlah diterima (${item?.purchaseUnit})", number = true)
             Field(expiry, { expiry = it }, "Kedaluwarsa yyyy-mm-dd (opsional)")
+            if (finance) Field(price, { price = it.filter(Char::isDigit) }, "Harga invoice per unit (Rp)", number = true)
+            Field(invoice, { invoice = it }, "Nomor invoice (opsional)")
+            Picker("Lokasi simpan", locations, place, { it.name }) { location = it }
         }
     }
     cancelling?.let { order ->

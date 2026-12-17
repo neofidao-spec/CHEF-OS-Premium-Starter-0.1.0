@@ -7,6 +7,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.chefos.app.data.IngredientEntity
 import com.chefos.app.data.KitchenRepository
+import com.chefos.app.domain.auth.Permission
+import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
 import com.chefos.app.domain.ingredients.IngredientDraft
 import com.chefos.app.ui.components.*
@@ -16,7 +18,8 @@ private val units = listOf("kg", "g", "L", "ml", "pcs", "pack")
 private val categories = listOf("Meat & Poultry", "Seafood", "Vegetables", "Fruit", "Dairy", "Dry Goods", "Bakery", "Other")
 
 @Composable
-fun IngredientsScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
+fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier = Modifier) {
+    val canEdit = user.can(Permission.MANAGE_MASTER)
     val ingredients = rememberList(repo) { repo.ingredients.observeAll() }
     var search by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
@@ -26,19 +29,23 @@ fun IngredientsScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     ScreenList(modifier) {
         item { Header("MASTER DATA", "Ingredients", "${ingredients.size} bahan terdaftar • tersimpan di perangkat") }
         item { Field(search, { search = it }, "Cari bahan baku") }
-        item { PrimaryButton("+  Tambah bahan baku") { adding = true } }
+        if (canEdit) item { PrimaryButton("+  Tambah bahan baku") { adding = true } }
         if (ingredients.isEmpty()) item { EmptyState("Belum ada bahan baku. Tambahkan bahan pertama untuk memulai.") }
         items(ingredients.filter { it.name.contains(search, ignoreCase = true) }, key = { it.id }) { item ->
             InfoCard(
                 title = item.name,
                 lines = listOf(
                     "${item.category} • 1 ${item.purchaseUnit} = ${Input.quantity(item.baseUnitsPerPurchaseUnit)} ${item.baseUnit}",
-                    "${Input.rupiah(item.purchasePriceRupiah.toDouble())} / ${item.purchaseUnit} • par ${Input.quantity(item.parLevelBaseUnits)} ${item.baseUnit}"
-                )
-            ) {
-                TextButton(onClick = { editing = item }) { Text("Ubah") }
-                TextButton(onClick = { deleting = item }) { Text("Hapus", color = Negative) }
-            }
+                    (if (user.can(Permission.VIEW_FINANCE)) "${Input.rupiah(item.purchasePriceRupiah.toDouble())} / ${item.purchaseUnit} • " else "") +
+                        "par ${Input.quantity(item.parLevelBaseUnits)} ${item.baseUnit}"
+                ),
+                actions = if (!canEdit) null else {
+                    {
+                        TextButton(onClick = { editing = item }) { Text("Ubah") }
+                        TextButton(onClick = { deleting = item }) { Text("Hapus", color = Negative) }
+                    }
+                }
+            )
         }
     }
 

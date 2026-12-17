@@ -1,11 +1,22 @@
 package com.chefos.app.domain
 
+import com.chefos.app.data.MovementType
+import com.chefos.app.data.StockBatchEntity
+import com.chefos.app.data.StockMovementEntity
+import com.chefos.app.data.Summaries
+import com.chefos.app.domain.auth.Access
+import com.chefos.app.domain.auth.Permission
+import com.chefos.app.domain.auth.PinHasher
+import com.chefos.app.domain.auth.Role
 import com.chefos.app.domain.common.Input
 import com.chefos.app.domain.costing.RecipeCosting
 import com.chefos.app.domain.costing.RecipeLineInput
 import com.chefos.app.domain.inventory.BatchStock
 import com.chefos.app.domain.inventory.ReceivingRules
 import com.chefos.app.domain.inventory.StockAllocator
+import com.chefos.app.domain.reports.DailySale
+import com.chefos.app.domain.reports.Forecast
+import com.chefos.app.domain.reports.Performance
 import com.chefos.app.domain.safety.FoodSafetyRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,5 +77,49 @@ class DomainRulesTest {
         assertEquals(15_000.0, cost.portionCost.toDouble(), 0.01)
         assertEquals(30.0, cost.foodCostPercent!!.toDouble(), 0.01)
         assertEquals(2000.0, RecipeCosting.required(800.0, 80.0, 4.0, 8.0), 1e-9)
+    }
+
+    @Test fun staffOnlyOperatesAndChefCannotManageUsers() {
+        assertEquals(listOf(Permission.OPERATE), Permission.entries.filter { Access.can(Role.STAFF, it) })
+        assertFalse(Access.can(Role.CHEF, Permission.MANAGE_USERS))
+        assertFalse(Access.can(Role.CHEF, Permission.BACKUP_RESTORE))
+        assertTrue(Permission.entries.all { Access.can(Role.ADMIN, it) })
+    }
+
+    @Test fun pinIsSaltedAndVerified() {
+        val first = PinHasher.newSalt()
+        val second = PinHasher.newSalt()
+        val hash = PinHasher.hash("123456", first)
+        assertTrue(PinHasher.matches("123456", first, hash))
+        assertFalse(PinHasher.matches("123457", first, hash))
+        assertFalse(PinHasher.matches("123456", second, hash))
+        assertThrows(IllegalArgumentException::class.java) { PinHasher.requireValid("1234") }
+    }
+
+    @Test fun foodSafetyRejectsNonFiniteReadingsAndLimits() {
+        assertThrows(IllegalArgumentException::class.java) {
+            FoodSafetyRules.evaluate(Double.NaN, 0.0, 5.0, "Periksa ulang")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            FoodSafetyRules.evaluate(2.0, Double.NEGATIVE_INFINITY, 5.0, "")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            FoodSafetyRules.evaluate(2.0, 0.0, Double.POSITIVE_INFINITY, "")
+        }
+    }
+
+    @Test fun forecastsFromSameWeekdayThenRecentDays() {
+        val sales = listOf(DailySale(1, 93, 10.0), DailySale(1, 86, 20.0), DailySale(2, 99, 7.0))
+        assertEquals(mapOf(1L to 15.0, 2L to 7.0), Forecast.portions(sales, today = 100))
+        assertTrue(Forecast.portions(emptyList(), 100).isEmpty())
+    }
+
+    @Test fun performancePercentagesNeedRevenue() {
+        val result = Performance(200.0, 60.0, 70.0, 40.0)
+        assertEquals(30.0, result.theoreticalFoodCostPercent!!, 0.0)
+        assertEquals(35.0, result.actualFoodCostPercent!!, 0.0)
+        assertEquals(10.0, result.variance, 0.0)
+        assertEquals(90.0, result.margin, 0.0)
+        assertNull(Performance(0.0, 1.0, 1.0, 1.0).actualFoodCostPercent)
     }
 }

@@ -1,9 +1,13 @@
 package com.chefos.app
 
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.chefos.app.domain.auth.Role
+import com.chefos.app.domain.auth.UserSession
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,12 +28,14 @@ class AppSmokeTest {
         fun tap(text: String) = compose.onNodeWithText(text).performClick()
         fun nav(name: String) = compose.onNodeWithTag("nav_$name").performClick()
 
-        see("Kitchen overview")
+        compose.runOnUiThread { compose.activity.session.user = UserSession(1, "Tes", Role.ADMIN) }
+        see("Selamat datang, Tes")
         nav("Recipes")
         see("COSTING")
         nav("Inventory")
         see("MASTER DATA")
-        tap("Stok")
+        // The bottom bar also says "Stok", so pick the section tab.
+        compose.onNode(hasText("Stok") and !hasTestTag("nav_Inventory")).performClick()
         see("INVENTORY")
         tap("Pembelian")
         see("PURCHASING")
@@ -42,6 +48,10 @@ class AppSmokeTest {
         tap("Waste")
         see("LOSS")
         nav("Reports")
-        see("Ringkasan")
+        see("REPORTS")
+        tap("Penjualan")
+        see("REVENUE")
+        tap("Kinerja")
+        see("ANALYTICS")
     }
 }

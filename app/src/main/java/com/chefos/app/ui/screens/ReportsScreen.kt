@@ -3,12 +3,17 @@ package com.chefos.app.ui.screens
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.chefos.app.data.*
+import com.chefos.app.domain.auth.Permission
+import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Champagne
@@ -22,7 +27,14 @@ import kotlinx.coroutines.withContext
 private const val THIRTY_DAYS_MILLIS = 30L * 24 * 60 * 60 * 1000
 
 @Composable
-fun ReportsScreen(repo: KitchenRepository, backup: BackupManager, modifier: Modifier = Modifier) {
+fun ReportsScreen(
+    repo: KitchenRepository,
+    backup: BackupManager,
+    user: UserSession,
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val finance = user.can(Permission.VIEW_FINANCE)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ingredients = rememberList(repo) { repo.ingredients.observeAll() }
@@ -32,6 +44,11 @@ fun ReportsScreen(repo: KitchenRepository, backup: BackupManager, modifier: Modi
     val audit = rememberList(repo) { repo.kitchen.observeAudit(50) }
     var status by remember { mutableStateOf<String?>(null) }
     var restoreFrom by remember { mutableStateOf<Uri?>(null) }
+    var showExportPassword by remember { mutableStateOf(false) }
+    var exportPassword by remember { mutableStateOf("") }
+    var exportPasswordConfirm by remember { mutableStateOf("") }
+    var pendingBackupPassword by remember { mutableStateOf<String?>(null) }
+    var restorePassword by remember { mutableStateOf("") }
 
     fun run(success: String, block: suspend () -> Unit) {
         scope.launch {
@@ -58,9 +75,12 @@ fun ReportsScreen(repo: KitchenRepository, backup: BackupManager, modifier: Modi
         }
     }
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) run("Backup tersimpan.") { write(uri, backup.export()) }
+        val password = pendingBackupPassword
+        pendingBackupPassword = null
+        if (uri != null && password != null) run("Backup terenkripsi tersimpan.") { write(uri, backup.export(password)) }
     }
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> restoreFrom = uri }
+
 
     val since = System.currentTimeMillis() - THIRTY_DAYS_MILLIS
     val low = Summaries.belowPar(ingredients, batches)
@@ -68,13 +88,13 @@ fun ReportsScreen(repo: KitchenRepository, backup: BackupManager, modifier: Modi
 
     ScreenList(modifier) {
         item { Header("REPORTS", "Reports", "Periode 30 hari terakhir • data aktual di perangkat ini") }
-        item {
+        if (finance) item {
             InfoCard(
                 "Ringkasan",
                 listOf(
                     "Nilai stok saat ini: ${Input.rupiah(Summaries.stockValue(batches))}",
                     "Biaya produksi 30 hari: ${Input.rupiah(productions.filter { it.atEpochMillis >= since }.sumOf { it.totalCost })}",
-                    "Biaya waste 30 hari: ${Input.rupiah(waste.filter { it.atEpochMillis >= since }.sumOf { it.cost })}"
+                    "Biaya waste 30 hari: ${Input.rupiah(waste.filter { it.status == WasteStatus.APPROVED && it.atEpochMillis >= since }.sumOf { it.cost })}"
                 )
             )
         }
@@ -94,25 +114,78 @@ fun ReportsScreen(repo: KitchenRepository, backup: BackupManager, modifier: Modi
                 badgeColor = Warning
             )
         }
-        item { SectionTitle("DATA") }
-        item { PrimaryButton("Ekspor pergerakan stok (CSV)") { saveCsv.launch("chef-os-stok.csv") } }
-        item { PrimaryButton("Backup semua data") { saveBackup.launch("chef-os-backup.json") } }
-        item { PrimaryButton("Pulihkan dari backup") { openBackup.launch(arrayOf("*/*")) } }
-        status?.let { message -> item { Text(message, color = Champagne) } }
-        item { SectionTitle("AUDIT TRAIL") }
-        if (audit.isEmpty()) item { EmptyState("Belum ada aktivitas.") }
-        items(audit, key = { "a${it.id}" }) {
-            InfoCard(it.action, listOf(it.detail, "${formatTime(it.atEpochMillis)} • ${it.actor}"))
+        if (finance) {
+            item { SectionTitle("DATA") }
+            item { PrimaryButton("Ekspor pergerakan stok (CSV)") { saveCsv.launch("chef-os-stok.csv") } }
+            if (user.can(Permission.BACKUP_RESTORE)) {
+                item { PrimaryButton("Backup terenkripsi") { showExportPassword = true } }
+                item { PrimaryButton("Pulihkan dari backup") { openBackup.launch(arrayOf("*/*")) } }
+            }
+            status?.let { message -> item { Text(message, color = Champagne) } }
+            item { SectionTitle("AUDIT TRAIL") }
+            if (audit.isEmpty()) item { EmptyState("Belum ada aktivitas.") }
+            items(audit, key = { "a${it.id}" }) {
+                InfoCard(it.action, listOf(it.detail, "${formatTime(it.atEpochMillis)} • ${it.actor}"))
+            }
+        }
+    }
+
+    if (showExportPassword) {
+        FormDialog(
+            title = "Buat backup terenkripsi",
+            onDismiss = { showExportPassword = false; exportPassword = ""; exportPasswordConfirm = "" },
+            confirmLabel = "Lanjutkan",
+            onSubmit = {
+                BackupCrypto.validatePassword(exportPassword)
+                require(exportPassword == exportPasswordConfirm) { "Konfirmasi kata sandi tidak sama." }
+                pendingBackupPassword = exportPassword
+                showExportPassword = false
+                saveBackup.launch("chef-os-backup.json")
+            }
+        ) {
+            Text("Gunakan kata sandi minimal 12 karakter. Simpan kata sandi ini; file tidak dapat dipulihkan tanpanya.")
+            OutlinedTextField(value = exportPassword, onValueChange = { exportPassword = it },
+                label = { Text("Kata sandi backup") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = exportPasswordConfirm, onValueChange = { exportPasswordConfirm = it },
+                label = { Text("Ulangi kata sandi") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
         }
     }
 
     restoreFrom?.let { uri ->
-        ConfirmDialog("Pulihkan data", "Semua data saat ini akan diganti dengan isi backup.", { restoreFrom = null }) {
-            withContext(Dispatchers.IO) {
-                val stream = checkNotNull(context.contentResolver.openInputStream(uri)) { "File tidak bisa dibaca." }
-                backup.restore(stream.use { it.readBytes().decodeToString() })
+        FormDialog(
+            title = "Pulihkan backup",
+            onDismiss = { restoreFrom = null; restorePassword = "" },
+            confirmLabel = "Pulihkan",
+            onSubmit = {
+                val accountsReplaced = withContext(Dispatchers.IO) {
+                    val stream = checkNotNull(context.contentResolver.openInputStream(uri)) { "File tidak bisa dibaca." }
+                    val bytes = stream.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            require(output.size() + count <= BackupManager.MAX_BACKUP_BYTES) {
+                                "File backup terlalu besar (maksimal 32 MB)."
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                    backup.restore(bytes.toString(Charsets.UTF_8), restorePassword)
+                }
+                status = "Data berhasil dipulihkan."
+                restoreFrom = null
+                restorePassword = ""
+                if (accountsReplaced) onLogout()
             }
-            status = "Data berhasil dipulihkan."
+        ) {
+            Text("Data perangkat akan diganti. Backup lama tanpa enkripsi juga dapat dipulihkan.")
+            OutlinedTextField(value = restorePassword, onValueChange = { restorePassword = it },
+                label = { Text("Kata sandi backup (jika terenkripsi)") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
         }
     }
 }

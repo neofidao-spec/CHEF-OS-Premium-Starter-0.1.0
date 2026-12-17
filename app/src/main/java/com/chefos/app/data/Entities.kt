@@ -1,5 +1,6 @@
 package com.chefos.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -51,10 +52,11 @@ data class StockBatchEntity(
     val unitCost: Double,
     val receivedAtEpochMillis: Long,
     val expiryEpochDay: Long?,
-    val reference: String
+    val reference: String,
+    @ColumnInfo(defaultValue = "1") val locationId: Long = DEFAULT_LOCATION_ID
 )
 
-enum class MovementType { OPENING, RECEIPT, PRODUCTION, WASTE, ADJUSTMENT }
+enum class MovementType { OPENING, RECEIPT, PRODUCTION, WASTE, ADJUSTMENT, TRANSFER }
 
 @Entity(
     tableName = "stock_movements",
@@ -72,7 +74,8 @@ data class StockMovementEntity(
     val unitCost: Double,
     val atEpochMillis: Long,
     val reference: String,
-    val actor: String
+    val actor: String,
+    @ColumnInfo(defaultValue = "1") val locationId: Long = DEFAULT_LOCATION_ID
 )
 
 object OrderStatus {
@@ -134,7 +137,10 @@ data class WasteEntity(
     val cost: Double,
     val reason: String,
     val atEpochMillis: Long,
-    val actor: String
+    val actor: String,
+    @ColumnInfo(defaultValue = "'APPROVED'") val status: String = WasteStatus.APPROVED,
+    val decidedBy: String? = null,
+    val decidedAtEpochMillis: Long? = null
 )
 
 @Entity(tableName = "tasks")
@@ -169,4 +175,89 @@ data class AuditEventEntity(
     val actor: String,
     val action: String,
     val detail: String
+)
+
+const val DEFAULT_LOCATION_ID = 1L
+const val DEFAULT_LOCATION_NAME = "Gudang Utama"
+
+object WasteStatus {
+    const val PENDING = "PENDING"
+    const val APPROVED = "APPROVED"
+    const val REJECTED = "REJECTED"
+}
+
+@Entity(tableName = "locations", indices = [Index(value = ["name"], unique = true)])
+data class LocationEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String
+)
+
+@Entity(tableName = "users", indices = [Index(value = ["name"], unique = true)])
+data class UserEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val role: String,
+    val pinSalt: String,
+    val pinHash: String,
+    val active: Boolean,
+    val failedAttempts: Int,
+    val lockedUntilEpochMillis: Long
+)
+
+/** Ordered versus invoiced price for every delivery. */
+@Entity(tableName = "purchase_receipts", indices = [Index("orderLineId")])
+data class PurchaseReceiptEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val orderLineId: Long,
+    val quantity: Double,
+    val orderedPriceRupiah: Long,
+    val invoicePriceRupiah: Long,
+    val invoiceNumber: String,
+    val atEpochMillis: Long,
+    val actor: String
+)
+
+@Entity(tableName = "sales", indices = [Index("epochDay")])
+data class SaleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val recipeId: Long,
+    val recipeName: String,
+    val portions: Double,
+    val pricePerPortionRupiah: Long,
+    val theoreticalCost: Double,
+    val epochDay: Long,
+    val actor: String
+)
+
+@Entity(
+    tableName = "sale_lines",
+    foreignKeys = [ForeignKey(entity = SaleEntity::class, parentColumns = ["id"], childColumns = ["saleId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("saleId")]
+)
+data class SaleLineEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val saleId: Long,
+    val ingredientId: Long,
+    val quantity: Double,
+    val cost: Double
+)
+
+@Entity(tableName = "shifts", indices = [Index("epochDay")])
+data class ShiftEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val personName: String,
+    val station: String,
+    val epochDay: Long,
+    val hours: Double,
+    val hourlyRateRupiah: Long
+)
+
+@Entity(tableName = "training_records")
+data class TrainingEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val personName: String,
+    val topic: String,
+    val epochDay: Long,
+    val trainer: String,
+    val notes: String
 )
