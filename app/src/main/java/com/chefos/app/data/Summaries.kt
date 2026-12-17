@@ -31,7 +31,9 @@ object Summaries {
         }
     }
 
-    private val usageTypes = setOf(MovementType.PRODUCTION.name, MovementType.WASTE.name, MovementType.ADJUSTMENT.name)
+    // Stock-count adjustments are inventory corrections, not ingredient consumption.
+    // Including them here distorts actual food cost and theoretical-vs-actual usage.
+    private val usageTypes = setOf(MovementType.PRODUCTION.name, MovementType.WASTE.name)
 
     /** [movements] must already be limited to the same period that starts on [fromDay]. */
     fun performance(
@@ -80,5 +82,7 @@ object Summaries {
 
     /** Batches that expire within [days] days, including already expired ones. */
     fun expiring(batches: List<StockBatchEntity>, today: Long, days: Long = 7): List<StockBatchEntity> =
-        batches.filter { it.expiryEpochDay != null && it.expiryEpochDay <= today + days }.sortedBy { it.expiryEpochDay }
+        batches.filter {
+            it.quantityRemaining > 1e-6 && it.expiryEpochDay != null && it.expiryEpochDay <= today + days
+        }.sortedBy { it.expiryEpochDay }
 }
