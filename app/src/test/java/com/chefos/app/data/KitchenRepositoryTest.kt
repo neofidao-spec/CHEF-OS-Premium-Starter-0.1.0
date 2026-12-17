@@ -249,7 +249,7 @@ class KitchenRepositoryTest {
         val id = chicken()
         repo.addOpeningStock(id, 100.0, null)
         clearTestUsers()
-        AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
+        user = AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
         val backup = BackupManager(db) { user }
         val password = "chef-backup-password-2026"
         val validJson = backup.export(password)
@@ -319,7 +319,7 @@ class KitchenRepositoryTest {
         val id = chicken()
         repo.addOpeningStock(id, 100.0, null)
         clearTestUsers()
-        AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
+        user = AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
         val backup = BackupManager(db) { user }
 
         val password = "chef-backup-password-2026"
