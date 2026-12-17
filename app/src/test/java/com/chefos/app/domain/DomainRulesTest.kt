@@ -1,5 +1,9 @@
 package com.chefos.app.domain
 
+import com.chefos.app.data.MovementType
+import com.chefos.app.data.StockBatchEntity
+import com.chefos.app.data.StockMovementEntity
+import com.chefos.app.data.Summaries
 import com.chefos.app.domain.auth.Access
 import com.chefos.app.domain.auth.Permission
 import com.chefos.app.domain.auth.PinHasher
