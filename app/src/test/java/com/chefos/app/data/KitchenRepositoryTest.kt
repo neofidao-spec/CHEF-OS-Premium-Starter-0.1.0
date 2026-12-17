@@ -232,7 +232,7 @@ class KitchenRepositoryTest {
         val password = "chef-backup-password-2026"
         val validJson = backup.export(password)
 
-        val corrupted = org.json.JSONObject(validJson)
+        val corrupted = org.json.JSONObject(BackupCrypto.decryptOrLegacy(validJson, password))
         corrupted.getJSONObject("tables").getJSONArray("ingredients")
             .getJSONObject(0).put("unexpectedColumn", true)
         assertThrows(IllegalArgumentException::class.java) {
@@ -244,7 +244,7 @@ class KitchenRepositoryTest {
         assertEquals(100.0, onHand(id), 1e-6)
 
         user = staff
-        assertThrows(IllegalArgumentException::class.java) { backup.export() }
+        assertThrows(IllegalArgumentException::class.java) { backup.export(password) }
         assertThrows(IllegalArgumentException::class.java) { backup.restore(validJson, password) }
     }
 
