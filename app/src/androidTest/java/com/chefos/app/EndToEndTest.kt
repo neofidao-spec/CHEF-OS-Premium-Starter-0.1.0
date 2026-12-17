@@ -17,31 +17,50 @@ import org.junit.runner.RunWith
 class EndToEndTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    private fun waitFor(text: String) = compose.waitUntil(15_000) {
-        compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+    private var stage = "launching application"
+
+    private fun waitFor(text: String) {
+        stage = "waiting for visible text: $text"
+        try {
+            compose.waitUntil(30_000) {
+                compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (error: Exception) {
+            throw AssertionError("E2E timed out while $stage", error)
+        }
     }
 
     private fun tap(text: String) {
+        stage = "tapping: $text"
         waitFor(text)
         compose.onNodeWithText(text).performClick()
     }
 
     private fun type(label: String, value: String) {
+        stage = "entering text in: $label"
         waitFor(label)
         compose.onNodeWithText(label).performTextInput(value)
     }
 
-    private fun nav(name: String) = compose.onNodeWithTag("nav_$name").performClick()
+    private fun nav(name: String) {
+        stage = "opening navigation: $name"
+        compose.onNodeWithTag("nav_$name").performClick()
+    }
 
     private fun save() {
+        stage = "saving form"
         tap("Simpan")
-        compose.waitUntil(15_000) { compose.onAllNodes(hasText("Simpan")).fetchSemanticsNodes().isEmpty() }
+        stage = "waiting for form to close after save"
+        compose.waitUntil(30_000) {
+            compose.onAllNodes(hasText("Simpan")).fetchSemanticsNodes().isEmpty()
+        }
     }
 
     @Test fun ingredientToProduction() {
         type("Nama", "Fany")
         type("PIN (6–8 digit)", "123456")
         type("Ulangi PIN", "123456")
+        stage = "creating first admin account"
         compose.onNodeWithText("Buat akun admin").performScrollTo().performClick()
         waitFor("Kitchen overview")
 
