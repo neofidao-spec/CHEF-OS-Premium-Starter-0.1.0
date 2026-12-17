@@ -6,6 +6,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.chefos.app.data.*
+import com.chefos.app.domain.auth.Permission
+import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
 import com.chefos.app.domain.costing.RecipeCosting
 import com.chefos.app.domain.reports.DailySale
@@ -79,7 +81,7 @@ fun TaskListScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ProductionScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
+fun ProductionScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier = Modifier) {
     val recipes = rememberList(repo) { repo.kitchen.observeRecipes() }
     val items = rememberList(repo) { repo.kitchen.observeRecipeItems() }
     val ingredients = rememberList(repo) { repo.ingredients.observeAll() }
@@ -104,7 +106,10 @@ fun ProductionScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
         items(history, key = { it.id }) {
             InfoCard(
                 title = "${it.recipeName} • ${Input.quantity(it.portions)} porsi",
-                lines = listOf("Biaya aktual ${Input.rupiah(it.totalCost)}", "${formatTime(it.atEpochMillis)} • ${it.actor}")
+                lines = listOfNotNull(
+                    "Biaya aktual ${Input.rupiah(it.totalCost)}".takeIf { user.can(Permission.VIEW_FINANCE) },
+                    "${formatTime(it.atEpochMillis)} • ${it.actor}"
+                )
             )
         }
     }
