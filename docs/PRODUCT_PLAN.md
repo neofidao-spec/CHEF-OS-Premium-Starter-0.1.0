@@ -21,14 +21,13 @@ A reliable kitchen operating system for independent restaurants, hotels, and cen
 9. Reports — margin, theoretical vs actual usage, stock valuation, waste and productivity
 
 ## Release sequence
-- 0.1 Foundation: navigation, design system, dashboard shell — complete
-- 0.2 Master data: ingredient entity, local persistence, create/search/delete, conversion validation — initial implementation complete
-- 0.2 Master data: ingredients, units, categories, suppliers
-- 0.3 Recipes and costing engine
-- 0.4 Inventory ledger and stock count
-- 0.5 Purchasing and receiving
-- 0.6 Production, food safety and waste
-- 0.7 Workforce and analytics
+- 0.1 Foundation — complete
+- 0.2 Master data: ingredients, units, categories — complete (suppliers delivered with 0.5)
+- 0.3 Recipes and costing — complete
+- 0.4 Inventory ledger and stock count — complete (single location)
+- 0.5 Purchasing and receiving — complete (no invoice variance yet)
+- 0.6 Production, food safety and waste — complete (no waste approval or daily forecast yet)
+- 0.7 Workforce and analytics — partial: tasks and operational reports only
 
 ## Non-functional requirements
 Offline-first, auditable, safe database transactions, backup/restore, role-based access, Indonesian Rupiah formatting, and Indonesian/English-ready strings.

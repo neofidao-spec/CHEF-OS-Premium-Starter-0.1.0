@@ -19,3 +19,12 @@ Dashboard figures are illustrative UI placeholders, not live business data. The 
 - Added ingredient validation and unit-cost calculation tests.
 - Connected the dashboard ingredient count to local data.
 - Removed illustrative financial metrics so the dashboard does not imply demo numbers are real.
+
+## 0.7.0 — Kitchen operations
+- Recipes and costing with yield and food cost percentage.
+- Stock ledger with batches, FEFO/FIFO, opening stock and stock opname.
+- Suppliers, purchase orders and partial receiving with over-receipt protection.
+- Production (with cost snapshot and prep sheet), waste, staff tasks and food safety logs.
+- Reports, CSV export, backup/restore and audit trail.
+- Database migration 1 → 2 keeps existing ingredients.
+- CI now runs unit tests, builds a downloadable debug APK and runs an emulator end-to-end test.
