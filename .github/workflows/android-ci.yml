@@ -97,6 +97,13 @@ jobs:
       - name: Print screenshot previews
         if: always()
         run: ./ci/print-screenshots.sh
+      - name: Upload emulator logcat on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-logcat
+          path: app/build/diagnostics-logcat.txt
+          if-no-files-found: warn
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
