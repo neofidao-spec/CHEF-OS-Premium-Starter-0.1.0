@@ -5,6 +5,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.chefos.app.domain.auth.Role
 import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.ingredients.IngredientDraft
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -198,6 +201,26 @@ class KitchenRepositoryTest {
 
         user = staff
         assertThrows(IllegalArgumentException::class.java) { runBlocking { auth.createUser("X", Role.ADMIN, "123456") } }
+    }
+
+    @Test fun concurrentInvalidPinsStillTriggerLockout() = runBlocking<Unit> {
+        var now = 1_000L
+        val auth = AuthRepository(db, { user }, { now })
+        val admin = auth.createFirstAdmin("Fany", "123456")
+        user = admin
+
+        val attempts = (1..5).map {
+            async(Dispatchers.Default) {
+                runCatching { auth.login(admin.userId, "000000") }.isFailure
+            }
+        }.awaitAll()
+        assertTrue(attempts.all { it })
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { auth.login(admin.userId, "123456") }
+        }
+
+        now += 61_000
+        assertEquals(Role.ADMIN, auth.login(admin.userId, "123456").role)
     }
 
     @Test fun backupFromPreviousReleaseKeepsAccounts() = runBlocking<Unit> {
