@@ -61,10 +61,12 @@ Product scope: [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md)
 Data integrity rules: [docs/DATA_RULES.md](docs/DATA_RULES.md)  
 Release history: [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)
 
-## Roadmap after 1.0.0
+## Roadmap after 1.0.1
 
-1. Harden authentication, authorization and backup/restore with focused tests.
-2. Improve dashboard and reports with validated real operational data.
-3. Add UX polish, accessibility, empty/loading/error states and localization.
-4. Strengthen inventory, purchasing and production edge-case coverage.
-5. Prepare a signed release pipeline and production distribution checklist.
+1. **1.1 — Executive insight:** validate dashboard KPIs against realistic kitchen scenarios; add reporting-period controls and clear calculation definitions.
+2. **1.2 — Operational UX:** accessibility and touch-target review, localization-ready resources, faster receiving/stock-count/prep/waste flows, and improved filtering.
+3. **2.0 — Release readiness:** production signing, repeatable versioning, device upgrade/recovery verification, privacy review and real-kitchen user acceptance testing.
+
+### Release limitations
+
+The current CI artifact is a debug APK, not a production-signed build. The local Room database is not encrypted; AES-256-GCM protects exported backups only. Cloud sync and multi-device collaboration are not available.
