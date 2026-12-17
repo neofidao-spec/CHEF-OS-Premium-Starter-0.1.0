@@ -49,7 +49,7 @@ fun ChefOsApp(
                     SectionTabs(listOf("Tugas", "Produksi", "Safety", "Waste", "Tim"), taskTab) { taskTab = it }
                     when (taskTab) {
                         0 -> TaskListScreen(repo)
-                        1 -> ProductionScreen(repo)
+                        1 -> ProductionScreen(repo, user)
                         2 -> FoodSafetyScreen(repo)
                         3 -> WasteScreen(repo, user)
                         else -> TeamScreen(repo, auth, user)
