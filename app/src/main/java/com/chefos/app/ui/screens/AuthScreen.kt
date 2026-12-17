@@ -23,7 +23,19 @@ import kotlinx.coroutines.launch
 fun AuthScreen(repo: KitchenRepository, auth: AuthRepository, onSignedIn: (UserSession) -> Unit) {
     val flow = remember(repo) { repo.kitchen.observeUsers() }
     val loaded by flow.collectAsState(initial = null)
-    val users = loaded ?: return
+    if (loaded == null) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("CHEF OS", color = Champagne, fontSize = 12.sp, letterSpacing = 3.sp)
+            Text("Memuat data dapur…", color = TextPrimary, fontSize = 20.sp)
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Champagne)
+            Text("Menyiapkan akun dan data lokal.", color = TextMuted, fontSize = 12.sp)
+        }
+        return
+    }
+    val users = loaded.orEmpty()
     var name by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
