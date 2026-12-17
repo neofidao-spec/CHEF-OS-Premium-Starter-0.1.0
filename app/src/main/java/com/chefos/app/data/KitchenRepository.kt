@@ -375,6 +375,7 @@ class KitchenRepository(
         require(person.isNotBlank()) { "Nama wajib diisi." }
         require(hours > 0.0 && hours <= 24.0) { "Jam kerja harus di antara 0 dan 24." }
         require(hourlyRate >= 0) { "Upah tidak boleh negatif." }
+        require(epochDay <= today()) { "Tanggal shift tidak boleh di masa depan." }
         kitchen.insertShift(ShiftEntity(personName = person.trim(), station = station.trim(), epochDay = epochDay,
             hours = hours, hourlyRateRupiah = hourlyRate))
         audit("Tambah shift", "${person.trim()} ${Input.date(epochDay)}")
