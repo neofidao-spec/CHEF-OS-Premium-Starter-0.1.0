@@ -42,7 +42,7 @@ class MigrationTest {
         }
     }
     /** A real v2 database must retain stock and waste while v3 adds location and approval fields. */
-    @Test fun version2DataSurvivesUpgradeToVersion3() {
+    @Test fun version2DataSurvivesUpgradeToVersion3() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "migration-v2.db"
         context.deleteDatabase(name)
