@@ -223,6 +223,29 @@ class KitchenRepositoryTest {
         assertEquals(Role.ADMIN, auth.login(admin.userId, "123456").role)
     }
 
+    @Test fun invalidRestoreRollsBackAndBackupRequiresAdmin() = runBlocking<Unit> {
+        val id = chicken()
+        repo.addOpeningStock(id, 100.0, null)
+        AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
+        val backup = BackupManager(db) { user }
+        val validJson = backup.export()
+
+        val corrupted = org.json.JSONObject(validJson)
+        corrupted.getJSONObject("tables").getJSONArray("ingredients")
+            .getJSONObject(0).put("unexpectedColumn", true)
+        assertThrows(IllegalArgumentException::class.java) {
+            backup.restore(corrupted.toString())
+        }
+
+        // Restore must be atomic: the original ingredient and stock remain intact.
+        assertEquals("Ayam", repo.ingredients.observeAll().first().single().name)
+        assertEquals(100.0, onHand(id), 1e-6)
+
+        user = staff
+        assertThrows(IllegalArgumentException::class.java) { backup.export() }
+        assertThrows(IllegalArgumentException::class.java) { backup.restore(validJson) }
+    }
+
     @Test fun backupFromPreviousReleaseKeepsAccounts() = runBlocking<Unit> {
         val id = chicken()
         repo.addOpeningStock(id, 100.0, null)
