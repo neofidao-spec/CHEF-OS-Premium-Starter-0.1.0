@@ -36,10 +36,13 @@ class KitchenRepository(
     private fun actor(): String = requireNotNull(currentUser()) { "Silakan masuk terlebih dahulu." }.name
 
     /** Rights are enforced here, not only by hiding buttons. */
-    private fun authorize(permission: Permission): UserSession {
-        val user = requireNotNull(currentUser()) { "Silakan masuk terlebih dahulu." }
-        require(Access.can(user.role, permission)) { "Peran ${user.role.label} tidak diizinkan untuk tindakan ini." }
-        return user
+    private suspend fun authorize(permission: Permission): UserSession {
+        val session = requireNotNull(currentUser()) { "Silakan masuk terlebih dahulu." }
+        val persisted = requireNotNull(kitchen.user(session.userId)) { "Akun tidak lagi tersedia. Silakan masuk kembali." }
+        require(persisted.active) { "Akun ini telah dinonaktifkan. Silakan masuk kembali." }
+        val role = com.chefos.app.domain.auth.Role.valueOf(persisted.role)
+        require(Access.can(role, permission)) { "Peran ${role.label} tidak diizinkan untuk tindakan ini." }
+        return UserSession(persisted.id, persisted.name, role)
     }
 
     private suspend fun audit(action: String, detail: String) =
