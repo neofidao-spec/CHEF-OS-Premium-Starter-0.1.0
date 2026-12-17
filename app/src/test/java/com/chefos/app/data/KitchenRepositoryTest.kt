@@ -286,4 +286,53 @@ class KitchenRepositoryTest {
         assertEquals(1, repo.kitchen.userCount())
         assertEquals(DEFAULT_LOCATION_NAME, repo.kitchen.location(DEFAULT_LOCATION_ID)?.name)
     }
+
+
+    @Test fun staffCanOperateTasksAndSafetyButCannotChangeMasterStockPurchasingSalesOrLabour() = runBlocking<Unit> {
+        val id = chicken()
+        val recipeId = recipe(id)
+        val admin = user
+        user = staff
+
+        repo.addTask("Cek chiller", "Cold kitchen", "Made", null)
+        repo.recordSafety("Cold kitchen", "Suhu chiller", 3.0, 0.0, 5.0, "")
+        assertEquals(1, repo.kitchen.observeTasks().first().size)
+        assertEquals(1, repo.kitchen.observeSafetyLogs().first().size)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repo.saveIngredient(0, IngredientDraft("Susu", "Dairy", "L", "ml", 20_000, 1000.0, 500.0)) }
+        }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { repo.addSupplier("Supplier", "") } }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { repo.stockCount(id, 10.0) } }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { repo.recordSale(recipeId, 1.0, 50_000, repo.today()) } }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { repo.addShift("Made", "Cold", repo.today(), 8.0, 10_000) } }
+
+        assertEquals(0, repo.kitchen.observeSuppliers().first().size)
+        assertEquals(0, repo.kitchen.observeSales().first().size)
+        assertEquals(0, repo.kitchen.observeShifts().first().size)
+        assertEquals(0.0, onHand(id), 0.0)
+        user = admin
+    }
+
+    @Test fun chefCanManageKitchenPurchasingStockAndSalesButCannotManageLabour() = runBlocking<Unit> {
+        val id = chicken()
+        val recipeId = recipe(id)
+        user = UserSession(3, "Chef", Role.CHEF)
+
+        repo.saveIngredient(0, IngredientDraft("Susu", "Dairy", "L", "ml", 20_000, 1000.0, 500.0))
+        repo.addSupplier("Supplier", "")
+        val supplierId = repo.kitchen.observeSuppliers().first().single().id
+        repo.createOrder(supplierId, listOf(OrderLineDraft(id, 1.0, 60_000)))
+        repo.stockCount(id, 100.0)
+        repo.recordSale(recipeId, 2.0, 50_000, repo.today())
+
+        assertEquals(1, repo.ingredients.observeAll().first().size)
+        assertEquals(1, repo.kitchen.observeOrders().first().size)
+        assertEquals(100.0, onHand(id), 1e-6)
+        assertEquals(1, repo.kitchen.observeSales().first().size)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repo.addShift("Made", "Hot", repo.today(), 8.0, 10_000) }
+        }
+        assertEquals(0, repo.kitchen.observeShifts().first().size)
+    }
 }
