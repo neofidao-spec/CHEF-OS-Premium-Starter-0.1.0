@@ -14,7 +14,7 @@ The database is already at schema version 3 and contains operationally important
 
 Use **SQLCipher for Android** as the database encryption engine, integrated with the existing Room database API. Prefer the maintained `net.zetetic:sqlcipher-android` library over the legacy `net.zetetic:android-database-sqlcipher` artifact. Keep the current Room 2.7.x SupportSQLite integration for the first implementation unless a separately tested Room 3 migration is approved.
 
-The SQLCipher project documents Room 2 integration through its `SupportOpenHelperFactory`, and also documents a Room 3 driver path. The native SQLCipher library must be loaded before database use. Pin an exact reviewed dependency version; do not use a dynamic version.
+The SQLCipher project documents Room 2 integration through its `SupportOpenHelperFactory`, and also documents a Room 3 driver path. The native SQLCipher library must be loaded before database use. Pin the stable `net.zetetic:sqlcipher-android:4.22.0@aar` release for the first Room 2 integration; do not use a dynamic version or the SQLCipher 5 release candidates. Keep `androidx.sqlite:sqlite` aligned with the version required by the selected SQLCipher AAR and Room 2.7.2, then verify the resolved dependency graph in CI.
 
 Official integration reference: https://github.com/sqlcipher/sqlcipher-android
 
@@ -43,6 +43,18 @@ A plaintext SQLite file cannot simply be opened with an SQLCipher key. The migra
 8. Remove temporary plaintext copies only after successful verification and a confirmed successful encrypted Room open. Ensure temporary files are private and cleanup is best-effort even after process death.
 
 Reference for plaintext-to-SQLCipher conversion: SQLCipher documentation for `sqlcipher_export(...)` and migration guidance. See https://www.zetetic.net/sqlcipher/sqlcipher-api/
+
+## Implementation progress
+
+- [x] Add an Android Keystore AES-GCM key wrapper for a random 256-bit database passphrase.
+- [x] Fail closed when database key metadata is missing, incomplete, corrupted, or cannot be unwrapped; do not silently replace an existing database key.
+- [x] Require explicit confirmation that an existing database is verified plaintext before creating a new key for its migration.
+- [x] Add Android instrumentation coverage for key persistence, stable retrieval, existing-database protection and missing-metadata recovery behavior.
+- [ ] Add SQLCipher dependency and Room `SupportOpenHelperFactory` integration.
+- [ ] Implement plaintext-to-encrypted migration and startup gating before Room opens.
+- [ ] Run populated database migration, interruption/retry, wrong-key and backup/restore instrumentation tests.
+
+The key wrapper is a preparatory component only. The live Room database remains plaintext until the remaining items pass and the encrypted open path is activated.
 
 ## Required test gates
 
