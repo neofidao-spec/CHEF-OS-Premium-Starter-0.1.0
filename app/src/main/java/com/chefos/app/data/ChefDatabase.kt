@@ -28,9 +28,13 @@ abstract class ChefDatabase : RoomDatabase() {
 
         @Volatile private var INSTANCE: ChefDatabase? = null
 
+        /** Test-only injection point; production always uses the encrypted open path. */
+        @Volatile internal var testDatabaseFactory: ((Context) -> ChefDatabase)? = null
+
         fun getInstance(context: Context): ChefDatabase =
             INSTANCE ?: synchronized(this) {
-                INSTANCE ?: openEncryptedDatabase(context.applicationContext).also { INSTANCE = it }
+                INSTANCE ?: (testDatabaseFactory?.invoke(context.applicationContext)
+                    ?: openEncryptedDatabase(context.applicationContext)).also { INSTANCE = it }
             }
 
         private fun openEncryptedDatabase(context: Context): ChefDatabase {
