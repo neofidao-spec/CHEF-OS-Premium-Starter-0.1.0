@@ -122,7 +122,7 @@ class KitchenRepositoryTest {
         recipe(id)
         repo.addTask("Prep saus", "Hot kitchen", "Fany", null)
         clearTestUsers()
-        AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
+        user = AuthRepository(db, { user }).createFirstAdmin("Fany", "123456")
         val backup = BackupManager(db) { user }
         val password = "chef-backup-password-2026"
         val json = backup.export(password)
