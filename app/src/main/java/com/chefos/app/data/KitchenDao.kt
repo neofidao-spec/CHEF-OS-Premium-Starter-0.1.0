@@ -124,6 +124,9 @@ interface KitchenDao {
     @Query("SELECT * FROM users WHERE id = :id")
     suspend fun user(id: Long): UserEntity?
 
+    @Query("SELECT * FROM users WHERE id = :id")
+    fun observeUser(id: Long): Flow<UserEntity?>
+
     @Insert suspend fun insertUser(user: UserEntity): Long
     @Update suspend fun updateUser(user: UserEntity)
 

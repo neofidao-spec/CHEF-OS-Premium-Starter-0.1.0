@@ -26,10 +26,10 @@ class SessionViewModel : ViewModel() {
 
 class MainActivity : ComponentActivity() {
     val session: SessionViewModel by viewModels()
+    val database: ChefDatabase by lazy { ChefDatabase.getInstance(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val database = ChefDatabase.getInstance(applicationContext)
         val repository = KitchenRepository(database, { session.user })
         val auth = AuthRepository(database, { session.user })
         val backup = BackupManager(database) { session.user }

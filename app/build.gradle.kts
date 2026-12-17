@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.chefos.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.chefos.app"
@@ -55,6 +55,8 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.sqlite)
+    implementation(libs.sqlcipher.android)
     ksp(libs.androidx.room.compiler)
     testImplementation("junit:junit:4.13.2")
     testImplementation(libs.robolectric)

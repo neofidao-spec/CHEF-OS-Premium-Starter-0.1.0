@@ -24,7 +24,10 @@ interface IngredientDao {
     @Query(
         "SELECT (SELECT COUNT(*) FROM recipe_items WHERE ingredientId = :id)" +
             " + (SELECT COUNT(*) FROM stock_movements WHERE ingredientId = :id)" +
-            " + (SELECT COUNT(*) FROM purchase_order_lines WHERE ingredientId = :id)"
+            " + (SELECT COUNT(*) FROM purchase_order_lines WHERE ingredientId = :id)" +
+            " + (SELECT COUNT(*) FROM stock_batches WHERE ingredientId = :id)" +
+            " + (SELECT COUNT(*) FROM waste_logs WHERE ingredientId = :id)" +
+            " + (SELECT COUNT(*) FROM sale_lines WHERE ingredientId = :id)"
     )
     suspend fun usageCount(id: Long): Int
 
