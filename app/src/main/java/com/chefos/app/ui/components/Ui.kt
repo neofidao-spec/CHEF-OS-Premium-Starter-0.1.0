@@ -569,6 +569,7 @@ fun SectionTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
             Tab(
                 selected = index == selected,
                 onClick = { onSelect(index) },
+                modifier = Modifier.testTag("tab_$title"),
                 text = {
                     Text(
                         title,
