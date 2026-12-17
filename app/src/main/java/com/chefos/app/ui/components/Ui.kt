@@ -1,18 +1,22 @@
 package com.chefos.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -40,38 +44,96 @@ fun userMessage(error: Throwable): String = when (error) {
 fun ScreenList(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-        contentPadding = PaddingValues(vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(top = 20.dp, bottom = 24.dp),
         content = content
     )
 }
 
 @Composable
 fun Header(overline: String, title: String, subtitle: String) {
-    Column {
-        Text(overline, color = Champagne, fontSize = 11.sp, letterSpacing = 2.sp)
-        Text(title, color = TextPrimary, fontSize = 26.sp)
-        Text(subtitle, color = TextMuted, fontSize = 12.sp)
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(
+            overline.uppercase(),
+            color = Champagne,
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 1.8.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            title,
+            color = TextPrimary,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            subtitle,
+            color = TextMuted,
+            style = MaterialTheme.typography.bodySmall,
+            lineHeight = 18.sp
+        )
     }
 }
 
 @Composable
 fun SectionTitle(text: String) {
-    Text(text, color = TextMuted, fontSize = 11.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 10.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text.uppercase(),
+            color = TextMuted,
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 1.4.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        HorizontalDivider(modifier = Modifier.weight(1f), color = OutlineSubtle)
+    }
 }
 
 @Composable
 fun EmptyState(text: String) {
-    Text(text, color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 18.dp))
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = Panel,
+        border = BorderStroke(1.dp, OutlineSubtle)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("—", color = Champagne, style = MaterialTheme.typography.headlineMedium)
+            Text(
+                text,
+                color = TextMuted,
+                style = MaterialTheme.typography.bodyMedium,
+                lineHeight = 20.sp
+            )
+        }
+    }
 }
 
 @Composable
 fun PrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     Button(
-        onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = Champagne, contentColor = Ink),
-        shape = RoundedCornerShape(12.dp)
-    ) { Text(text) }
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Champagne,
+            contentColor = Ink,
+            disabledContainerColor = PanelElevated,
+            disabledContentColor = TextMuted
+        ),
+        shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 13.dp)
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable
@@ -82,13 +144,58 @@ fun InfoCard(
     badgeColor: Color = Champagne,
     actions: (@Composable RowScope.() -> Unit)? = null
 ) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(14.dp)) {
-        Row {
-            Text(title, color = TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            if (badge != null) Text(badge, color = badgeColor, fontSize = 10.sp)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = Panel,
+        border = BorderStroke(1.dp, OutlineSubtle)
+    ) {
+        Column(
+            modifier = Modifier.padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    title,
+                    color = TextPrimary,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                if (badge != null) {
+                    Surface(shape = CircleShape, color = badgeColor.copy(alpha = 0.14f)) {
+                        Text(
+                            badge,
+                            color = badgeColor,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+            lines.forEach { line ->
+                Text(
+                    line,
+                    color = TextMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    lineHeight = 18.sp
+                )
+            }
+            if (actions != null) {
+                HorizontalDivider(color = OutlineSubtle)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions
+                )
+            }
         }
-        lines.forEach { Text(it, color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp) }
-        if (actions != null) Row(content = actions)
     }
 }
 
@@ -106,11 +213,16 @@ fun FormDialog(
     val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(title) },
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 content()
-                error?.let { Text(it, color = Negative, fontSize = 12.sp) }
+                error?.let {
+                    Text(it, color = Negative, style = MaterialTheme.typography.bodySmall)
+                }
             }
         },
         confirmButton = {
@@ -129,9 +241,27 @@ fun FormDialog(
                         busy = false
                     }
                 }
-            }) { Text(confirmLabel, color = Champagne) }
+            }) {
+                if (busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(17.dp),
+                        strokeWidth = 2.dp,
+                        color = Champagne
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Menyimpan…", color = Champagne)
+                } else {
+                    Text(confirmLabel, color = Champagne, fontWeight = FontWeight.SemiBold)
+                }
+            }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Batal") } }
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = onDismiss) { Text("Batal") }
+        },
+        shape = RoundedCornerShape(22.dp),
+        containerColor = Panel,
+        titleContentColor = TextPrimary,
+        textContentColor = TextMuted
     )
 }
 
@@ -143,7 +273,10 @@ fun ConfirmDialog(title: String, message: String, onDismiss: () -> Unit, onConfi
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, label: String, number: Boolean = false, secret: Boolean = false) {
     OutlinedTextField(
-        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
         keyboardOptions = KeyboardOptions(
             keyboardType = when {
                 secret -> KeyboardType.NumberPassword
@@ -152,7 +285,14 @@ fun Field(value: String, onChange: (String) -> Unit, label: String, number: Bool
             }
         ),
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Champagne,
+            focusedLabelColor = Champagne,
+            cursorColor = Champagne,
+            unfocusedBorderColor = OutlineSubtle
+        )
     )
 }
 
@@ -162,8 +302,17 @@ fun <T> Picker(label: String, options: List<T>, selected: T?, text: (T) -> Strin
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(
-            value = selected?.let(text) ?: "Pilih…", onValueChange = {}, readOnly = true,
-            label = { Text(label) }, modifier = Modifier.menuAnchor().fillMaxWidth()
+            value = selected?.let(text) ?: "Pilih…",
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            modifier = Modifier.menuAnchor().fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Champagne,
+                focusedLabelColor = Champagne,
+                unfocusedBorderColor = OutlineSubtle
+            )
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
@@ -175,9 +324,28 @@ fun <T> Picker(label: String, options: List<T>, selected: T?, text: (T) -> Strin
 
 @Composable
 fun SectionTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    ScrollableTabRow(selectedTabIndex = selected, edgePadding = 0.dp) {
+    ScrollableTabRow(
+        selectedTabIndex = selected.coerceIn(titles.indices),
+        edgePadding = 18.dp,
+        containerColor = Ink,
+        contentColor = Champagne,
+        divider = { HorizontalDivider(color = OutlineSubtle) }
+    ) {
         titles.forEachIndexed { index, title ->
-            Tab(selected = index == selected, onClick = { onSelect(index) }, text = { Text(title, fontSize = 12.sp, maxLines = 1) })
+            Tab(
+                selected = index == selected,
+                onClick = { onSelect(index) },
+                text = {
+                    Text(
+                        title,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        fontWeight = if (index == selected) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                },
+                selectedContentColor = Champagne,
+                unselectedContentColor = TextMuted
+            )
         }
     }
 }
