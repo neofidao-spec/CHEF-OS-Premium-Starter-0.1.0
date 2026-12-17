@@ -24,6 +24,13 @@ These rules are mandatory for all future inventory and costing features.
 - Store food-safety readings with timestamp, station, target range, result, and corrective action.
 - Use immutable audit events for important changes.
 
+## Backup and restore
+- New exports must use authenticated AES-GCM encryption with a password-derived key.
+- Require a strong backup password and never store it alongside the exported file.
+- Limit backup imports to 32 MB and validate the full payload before changing database state.
+- Restore must be transactional: malformed or incompatible input must leave existing data untouched.
+- Legacy plaintext backups are accepted only to preserve recovery compatibility; new exports are always encrypted.
+
 ## Dashboard integrity
 - Clearly distinguish actual, theoretical, and forecast values.
 - Never show sample/demo metrics as live business data.

@@ -7,6 +7,8 @@
 - Clears temporary PIN character material after PBKDF2 derivation.
 - Rejects non-finite food-safety readings and limits.
 - Disables Android Auto Backup; users continue to use the app's explicit, permission-gated backup and restore flow.
+- Adds password-based AES-256-GCM encryption for new backup exports, with a 32 MB import limit and legacy backup restore compatibility.
+- Adds wrong-password, tamper-detection, restore rollback, role-permission and version 2 → 3 migration coverage.
 ## 1.0.0 — Team access and kitchen performance
 
 - Added first-run Admin account creation and local PIN sign-in.

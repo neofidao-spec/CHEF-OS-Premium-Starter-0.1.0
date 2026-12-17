@@ -2,7 +2,7 @@
 
 **Professional Kitchen Management System for Android** — an offline-first workspace for executive chefs and kitchen teams.
 
-## Current release — 1.0.0
+## Current release — 1.0.1
 
 CHEF OS brings daily kitchen operations into one local-first application:
 
@@ -14,24 +14,25 @@ CHEF OS brings daily kitchen operations into one local-first application:
 - **Waste:** waste records with approval workflow.
 - **Team:** local accounts, Admin/Chef/Staff roles, PIN sign-in, shifts, labour records and training.
 - **Sales & performance:** sales records, theoretical-versus-actual usage, food cost, labour cost and menu margin.
-- **Reports & data portability:** operational reports, CSV export, audit trail and JSON backup/restore.
+- **Reports & data portability:** operational reports, CSV export, audit trail and password-encrypted JSON backup/restore.
 
 ### Important product boundaries
 
 - The app is offline-first; data is stored in the device's local Room database.
-- Local PIN/role access controls in-app workflows. It is not a substitute for encrypted database storage or a server-backed identity system.
-- Android Auto Backup is disabled. Use the app's explicit, Admin-only JSON backup and restore flow; exported backup files should be stored securely.
+- Local PIN/role access controls in-app workflows. The Room database on the device is **not encrypted** and this is not a server-backed identity system.
+- Android Auto Backup is disabled. Admins can export AES-256-GCM encrypted backups using a password of at least 12 characters. Keep that password separately: it cannot be recovered if lost.
+- Backup import is limited to 32 MB. Legacy unencrypted v2/v3 JSON backups remain importable for migration; export always creates an encrypted backup.
 - Dashboard and reports must distinguish actual, theoretical and forecast figures. Empty data must never be presented as live performance.
-- English localization, cloud sync, encrypted storage and multi-device collaboration are not part of the 1.0.0 scope.
+- Cloud sync, encrypted database storage and multi-device collaboration are not part of this release.
 
 ## Build and run
 
 Open the project in Android Studio with **JDK 17** and **Android SDK 35**. The CI workflow uses Gradle **8.13** and runs:
 
 ```bash
-gradle :app:testDebugUnitTest --no-daemon
-gradle :app:assembleDebug --no-daemon
-gradle :app:connectedDebugAndroidTest --no-daemon
+./gradlew :app:testDebugUnitTest --no-daemon
+./gradlew :app:assembleDebug --no-daemon
+./gradlew :app:connectedDebugAndroidTest --no-daemon
 ```
 
 The emulator test requires an Android emulator. CI runs it on API 34.
