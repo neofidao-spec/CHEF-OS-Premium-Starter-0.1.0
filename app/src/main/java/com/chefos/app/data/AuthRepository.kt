@@ -49,21 +49,41 @@ class AuthRepository(
     }
 
     suspend fun login(userId: Long, pin: String): UserSession {
-        val user = requireNotNull(dao.user(userId)) { "Pengguna tidak ditemukan." }
-        require(user.active) { "Akun ini dinonaktifkan." }
-        require(clock() >= user.lockedUntilEpochMillis) { "Terlalu banyak percobaan. Coba lagi sebentar." }
-        if (withContext(Dispatchers.Default) { PinHasher.matches(pin, user.pinSalt, user.pinHash) }) {
-            dao.updateUser(user.copy(failedAttempts = 0, lockedUntilEpochMillis = 0))
-            return UserSession(user.id, user.name, Role.valueOf(user.role))
+        val initial = requireNotNull(dao.user(userId)) { "Pengguna tidak ditemukan." }
+        require(initial.active) { "Akun ini dinonaktifkan." }
+        require(clock() >= initial.lockedUntilEpochMillis) { "Terlalu banyak percobaan. Coba lagi sebentar." }
+
+        // Derive outside the transaction, then re-check the credential version inside it.
+        val matches = withContext(Dispatchers.Default) {
+            PinHasher.matches(pin, initial.pinSalt, initial.pinHash)
         }
-        // Saved before throwing so the counter is not rolled back.
-        val failures = user.failedAttempts + 1
-        val locked = failures >= MAX_ATTEMPTS
-        dao.updateUser(user.copy(
-            failedAttempts = if (locked) 0 else failures,
-            lockedUntilEpochMillis = if (locked) clock() + LOCK_MILLIS else 0
-        ))
-        throw IllegalArgumentException(if (locked) "PIN salah 5 kali. Akun dikunci 1 menit." else "PIN salah.")
+        val outcome = db.withTransaction {
+            val current = requireNotNull(dao.user(userId)) { "Pengguna tidak ditemukan." }
+            require(current.active) { "Akun ini dinonaktifkan." }
+            require(clock() >= current.lockedUntilEpochMillis) {
+                "Terlalu banyak percobaan. Coba lagi sebentar."
+            }
+            require(current.pinSalt == initial.pinSalt && current.pinHash == initial.pinHash) {
+                "PIN berubah. Silakan coba masuk kembali."
+            }
+
+            if (matches) {
+                dao.updateUser(current.copy(failedAttempts = 0, lockedUntilEpochMillis = 0))
+                UserSession(current.id, current.name, Role.valueOf(current.role)) to false
+            } else {
+                val failures = current.failedAttempts + 1
+                val locked = failures >= MAX_ATTEMPTS
+                dao.updateUser(current.copy(
+                    failedAttempts = if (locked) 0 else failures,
+                    lockedUntilEpochMillis = if (locked) clock() + LOCK_MILLIS else 0
+                ))
+                null to locked
+            }
+        }
+        outcome.first?.let { return it }
+        throw IllegalArgumentException(
+            if (outcome.second) "PIN salah 5 kali. Akun dikunci 1 menit." else "PIN salah."
+        )
     }
 
     suspend fun createUser(name: String, role: Role, pin: String) {

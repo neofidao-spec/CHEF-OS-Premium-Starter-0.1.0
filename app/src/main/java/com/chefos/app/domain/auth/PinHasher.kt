@@ -16,8 +16,14 @@ object PinHasher {
     fun newSalt(): String = ByteArray(16).also { SecureRandom().nextBytes(it) }.toHex()
 
     fun hash(pin: String, salt: String): String {
-        val spec = PBEKeySpec(pin.toCharArray(), salt.toByteArray(), ITERATIONS, KEY_BITS)
-        return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded.toHex()
+        val characters = pin.toCharArray()
+        val spec = PBEKeySpec(characters, salt.toByteArray(), ITERATIONS, KEY_BITS)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded.toHex()
+        } finally {
+            spec.clearPassword()
+            characters.fill('\\u0000')
+        }
     }
 
     fun matches(pin: String, salt: String, expected: String): Boolean =

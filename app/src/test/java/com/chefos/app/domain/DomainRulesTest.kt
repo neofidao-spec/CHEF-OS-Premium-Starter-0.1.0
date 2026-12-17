@@ -92,6 +92,18 @@ class DomainRulesTest {
         assertThrows(IllegalArgumentException::class.java) { PinHasher.requireValid("1234") }
     }
 
+    @Test fun foodSafetyRejectsNonFiniteReadingsAndLimits() {
+        assertThrows(IllegalArgumentException::class.java) {
+            FoodSafetyRules.evaluate(Double.NaN, 0.0, 5.0, "Periksa ulang")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            FoodSafetyRules.evaluate(2.0, Double.NEGATIVE_INFINITY, 5.0, "")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            FoodSafetyRules.evaluate(2.0, 0.0, Double.POSITIVE_INFINITY, "")
+        }
+    }
+
     @Test fun forecastsFromSameWeekdayThenRecentDays() {
         val sales = listOf(DailySale(1, 93, 10.0), DailySale(1, 86, 20.0), DailySale(2, 99, 7.0))
         assertEquals(mapOf(1L to 15.0, 2L to 7.0), Forecast.portions(sales, today = 100))

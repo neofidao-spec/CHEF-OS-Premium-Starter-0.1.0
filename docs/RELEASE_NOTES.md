@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.0.1 — Reliability and security hardening
+
+- Made PIN login attempt accounting transactional to prevent concurrent attempts from overwriting the failure counter.
+- Re-checks account status, lockout state and PIN credential version inside the login transaction.
+- Clears temporary PIN character material after PBKDF2 derivation.
+- Rejects non-finite food-safety readings and limits.
+- Disables Android Auto Backup; users continue to use the app's explicit, permission-gated backup and restore flow.
 ## 1.0.0 — Team access and kitchen performance
 
 - Added first-run Admin account creation and local PIN sign-in.

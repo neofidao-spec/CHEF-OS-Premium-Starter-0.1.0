@@ -20,6 +20,7 @@ CHEF OS brings daily kitchen operations into one local-first application:
 
 - The app is offline-first; data is stored in the device's local Room database.
 - Local PIN/role access controls in-app workflows. It is not a substitute for encrypted database storage or a server-backed identity system.
+- Android Auto Backup is disabled. Use the app's explicit, Admin-only JSON backup and restore flow; exported backup files should be stored securely.
 - Dashboard and reports must distinguish actual, theoretical and forecast figures. Empty data must never be presented as live performance.
 - English localization, cloud sync, encrypted storage and multi-device collaboration are not part of the 1.0.0 scope.
 
