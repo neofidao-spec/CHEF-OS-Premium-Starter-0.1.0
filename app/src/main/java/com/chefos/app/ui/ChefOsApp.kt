@@ -19,6 +19,7 @@ import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.ui.components.ChefBottomBar
 import com.chefos.app.ui.components.SectionTabs
 import com.chefos.app.ui.screens.*
+import kotlinx.coroutines.flow.collect
 
 @Composable
 fun ChefOsApp(
@@ -32,8 +33,8 @@ fun ChefOsApp(
     var inventoryTab by rememberSaveable { mutableStateOf(0) }
     var taskTab by rememberSaveable { mutableStateOf(0) }
     var reportTab by rememberSaveable { mutableStateOf(0) }
-    var sessionValidated by remember(user.userId) { mutableStateOf(false) }
-    var logoutRequested by remember(user.userId) { mutableStateOf(false) }
+    var sessionValidated by remember(user.userId, user.role) { mutableStateOf(false) }
+    var logoutRequested by remember(user.userId, user.role) { mutableStateOf(false) }
 
     LaunchedEffect(repo, user.userId, user.role) {
         repo.kitchen.observeUser(user.userId).collect { persisted ->
