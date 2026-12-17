@@ -42,6 +42,10 @@ class KitchenRepositoryTest {
                 name = "Made", role = Role.STAFF.name, pinSalt = "test", pinHash = "test",
                 active = true, failedAttempts = 0, lockedUntilEpochMillis = 0
             ))
+            db.kitchenDao().insertUser(UserEntity(
+                name = "Chef", role = Role.CHEF.name, pinSalt = "test", pinHash = "test",
+                active = true, failedAttempts = 0, lockedUntilEpochMillis = 0
+            ))
         }
         repo = KitchenRepository(db, { user })
     }
