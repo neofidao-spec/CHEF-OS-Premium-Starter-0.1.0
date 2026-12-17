@@ -1,11 +1,15 @@
 package com.chefos.app.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.chefos.app.data.AuthRepository
 import com.chefos.app.data.BackupManager
@@ -28,6 +32,27 @@ fun ChefOsApp(
     var inventoryTab by rememberSaveable { mutableStateOf(0) }
     var taskTab by rememberSaveable { mutableStateOf(0) }
     var reportTab by rememberSaveable { mutableStateOf(0) }
+    var sessionValidated by remember(user.userId) { mutableStateOf(false) }
+    var logoutRequested by remember(user.userId) { mutableStateOf(false) }
+
+    LaunchedEffect(repo, user.userId, user.role) {
+        repo.kitchen.observeUser(user.userId).collect { persisted ->
+            val valid = persisted != null && persisted.active && persisted.role == user.role.name
+            if (valid) {
+                sessionValidated = true
+            } else if (!logoutRequested) {
+                logoutRequested = true
+                onLogout()
+            }
+        }
+    }
+
+    if (!sessionValidated) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
