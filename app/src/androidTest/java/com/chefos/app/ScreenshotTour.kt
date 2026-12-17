@@ -98,15 +98,16 @@ class ScreenshotTour {
         signedIn = true
 
         shot("overview")
+        // Dashboard shortcuts are real navigation: check that each one opens its destination.
         compose.onNodeWithTag("shortcut_resep").performClick()
         shot("shortcut_recipes")
-        nav("Overview")
+        compose.onNodeWithTag("nav_Overview").performClick()
         compose.onNodeWithTag("shortcut_stok").performClick()
         shot("shortcut_stock")
-        nav("Overview")
+        compose.onNodeWithTag("nav_Overview").performClick()
         compose.onNodeWithTag("shortcut_reports").performClick()
         shot("shortcut_reports")
-        nav("Overview")
+        compose.onNodeWithTag("nav_Overview").performClick()
         scroll()
         shot("overview_more")
         nav("Recipes")
