@@ -6,8 +6,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.chefos.app.data.UserEntity
 import com.chefos.app.domain.auth.Role
 import com.chefos.app.domain.auth.UserSession
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +30,12 @@ class AppSmokeTest {
         fun tap(text: String) = compose.onNodeWithText(text).performClick()
         fun nav(name: String) = compose.onNodeWithTag("nav_$name").performClick()
 
+        runBlocking {
+            compose.activity.database.kitchenDao().insertUser(UserEntity(
+                id = 1, name = "Tes", role = Role.ADMIN.name, pinSalt = "test", pinHash = "test",
+                active = true, failedAttempts = 0, lockedUntilEpochMillis = 0
+            ))
+        }
         compose.runOnUiThread { compose.activity.session.user = UserSession(1, "Tes", Role.ADMIN) }
         see("Selamat datang, Tes")
         nav("Recipes")
