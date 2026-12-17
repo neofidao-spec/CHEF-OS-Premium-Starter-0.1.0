@@ -1,41 +1,68 @@
 # CHEF OS Premium
-Professional Kitchen Management System for Android.
 
-## Product direction
-CHEF OS helps executive chefs and kitchen leaders manage food cost, recipes, inventory, purchasing, production, food safety, teams, waste, and operational reporting.
+**Professional Kitchen Management System for Android** — an offline-first workspace for executive chefs and kitchen teams.
 
-## Current milestone — 0.7.0
-- **Overview**: petugas name, ingredient and recipe counts, theoretical food cost, actual stock value, stock warnings
-- **Recipes**: standard recipes with yield, portions, cost per portion and food cost %
-- **Inventory**: ingredients, opening stock, stock opname, FEFO/FIFO batches, suppliers, purchase orders and partial receiving
-- **Tasks**: staff tasks, production with prep sheet, food safety checks with corrective actions, waste
-- **Reports**: 30-day production and waste cost, below-par list, expiry warnings, CSV export, backup/restore, audit trail
+## Current release — 1.0.0
 
-### Not built yet
-Login and role-based access, labour cost, shifts and training, sales/revenue and theoretical-vs-actual usage, waste approval, invoice variance, multiple storage locations, and an English string set.
+CHEF OS brings daily kitchen operations into one local-first application:
 
-## Build
-Open this repository in the latest stable Android Studio. Use JDK 17 and Android SDK 35. Sync Gradle, then run the `app` configuration on an Android device or emulator.
+- **Overview:** kitchen activity, stock warnings and operational shortcuts.
+- **Recipes & costing:** standard recipes, yields, portions, cost per portion and food-cost percentage.
+- **Inventory:** ingredients, suppliers, purchase orders, receiving, batch stock, FEFO/FIFO, stock counts and multiple storage locations.
+- **Production:** prep planning, production records and stock consumption.
+- **Food safety:** checks, readings and corrective actions.
+- **Waste:** waste records with approval workflow.
+- **Team:** local accounts, Admin/Chef/Staff roles, PIN sign-in, shifts, labour records and training.
+- **Sales & performance:** sales records, theoretical-versus-actual usage, food cost, labour cost and menu margin.
+- **Reports & data portability:** operational reports, CSV export, audit trail and JSON backup/restore.
 
-### Install the APK from GitHub
-Open the latest successful **Android CI** run under *Actions*, download `chef-os-debug-apk`, unzip it and install the APK on Android 8.0 or newer. It is a debug build signed with a temporary key, so installing a newer one requires uninstalling the old app first, which deletes its data. Use **Reports → Backup semua data** before that, then restore afterwards.
+### Important product boundaries
 
-## Tests
-`gradle :app:testDebugUnitTest` runs domain, repository, migration and navigation tests. `gradle :app:connectedDebugAndroidTest` runs the end-to-end form test on a device or emulator.
+- The app is offline-first; data is stored in the device's local Room database.
+- Local PIN/role access controls in-app workflows. It is not a substitute for encrypted database storage or a server-backed identity system.
+- Dashboard and reports must distinguish actual, theoretical and forecast figures. Empty data must never be presented as live performance.
+- English localization, cloud sync, encrypted storage and multi-device collaboration are not part of the 1.0.0 scope.
 
-## Architecture principles
-- Offline-first; local data remains available without internet
-- Explicit domain rules; UI must not own business logic
-- Inventory changes must be transactional and auditable
-- Costing uses normalized units, yields, and portion quantities
-- Food safety logs retain timestamps and responsible users
+## Build and run
 
-## Roadmap
-1. Foundation and dashboard
-2. Ingredients, units, suppliers, and recipe costing
-3. Inventory ledger, batches, FIFO/FEFO, and stock counts
-4. Purchasing and goods receiving
-5. Production planning, prep lists, and waste
-6. Food safety, staff tasks, analytics, and export/backup
+Open the project in Android Studio with **JDK 17** and **Android SDK 35**. The CI workflow uses Gradle **8.13** and runs:
 
-See [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md) and [docs/DATA_RULES.md](docs/DATA_RULES.md).
+```bash
+gradle :app:testDebugUnitTest --no-daemon
+gradle :app:assembleDebug --no-daemon
+gradle :app:connectedDebugAndroidTest --no-daemon
+```
+
+The emulator test requires an Android emulator. CI runs it on API 34.
+
+## Install a CI APK
+
+1. Open the repository's **Actions** tab.
+2. Select the latest successful **Android CI** run.
+3. Download and unzip the `chef-os-debug-apk` artifact.
+4. Install `app-debug.apk` on Android 8.0 or newer.
+
+The CI APK is a debug build, not a production-signed release. Back up local data before uninstalling or replacing an installation whose signing key differs.
+
+## Architecture
+
+- **UI:** Jetpack Compose and Material 3. Screens render state and forward user actions.
+- **Domain:** explicit validation, costing, stock allocation, food-safety and permission rules.
+- **Data:** Room entities/DAOs and repositories. Multi-step operational writes use database transactions and audit events.
+- **Storage:** local-first Room database with explicit migrations and JSON backup/restore.
+
+## Development
+
+Read [docs/DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md) before starting a change. It defines the branch, implementation, review and CI gates.
+
+Product scope: [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md)  
+Data integrity rules: [docs/DATA_RULES.md](docs/DATA_RULES.md)  
+Release history: [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)
+
+## Roadmap after 1.0.0
+
+1. Harden authentication, authorization and backup/restore with focused tests.
+2. Improve dashboard and reports with validated real operational data.
+3. Add UX polish, accessibility, empty/loading/error states and localization.
+4. Strengthen inventory, purchasing and production edge-case coverage.
+5. Prepare a signed release pipeline and production distribution checklist.
