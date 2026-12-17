@@ -63,7 +63,10 @@ class ScreenshotTour {
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()
     private fun nav(name: String) = compose.onNodeWithTag("nav_$name").performClick()
     private fun tab(text: String) = compose.onNode(hasText(text) and !hasTestTag("nav_Inventory")).performClick()
-    private fun scroll() = compose.onRoot().performTouchInput { swipeUp() }
+    private fun scroll() = compose.onRoot().performTouchInput {
+        // Swipe from mid-screen: starting at the bottom bar would let it swallow the gesture.
+        swipeUp(startY = 0.7f, endY = 0.15f)
+    }
 
     private fun dialog(name: String, opener: String) {
         tap(opener)

@@ -83,7 +83,7 @@ private fun IngredientDialog(repo: KitchenRepository, existing: IngredientEntity
         }
     ) {
         Field(name, { name = it }, "Nama bahan")
-        Picker("Kategori", categories, category, { it }) { category = it }
+        Picker("Kategori", categories, category, { Labels.category(it) }) { category = it }
         Field(price, { price = it.filter(Char::isDigit) }, "Harga beli (Rp)", number = true)
         Picker("Unit beli", units, purchaseUnit, { it }) { purchaseUnit = it }
         Picker("Unit dasar", units, baseUnit, { it }) { baseUnit = it }
