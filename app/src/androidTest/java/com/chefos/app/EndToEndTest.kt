@@ -1,5 +1,6 @@
 package com.chefos.app
 
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -62,7 +63,7 @@ class EndToEndTest {
         type("Ulangi PIN", "123456")
         stage = "creating first admin account"
         compose.onNodeWithText("Buat akun admin").performScrollTo().performClick()
-        waitFor("Kitchen overview")
+        waitFor("Selamat datang, Fany")
 
         nav("Inventory")
         tap("+  Tambah bahan baku")
@@ -71,7 +72,8 @@ class EndToEndTest {
         save()
         waitFor("par 0 g")
 
-        tap("Stok")
+        stage = "opening the stock tab"
+        compose.onNode(hasText("Stok") and !hasTestTag("nav_Inventory")).performClick()
         tap("Stok awal")
         type("Jumlah (g)", "1000")
         save()
@@ -114,6 +116,6 @@ class EndToEndTest {
         tap("Keluar")
         type("PIN", "123456")
         tap("Masuk")
-        waitFor("Kitchen overview")
+        waitFor("Selamat datang, Fany")
     }
 }

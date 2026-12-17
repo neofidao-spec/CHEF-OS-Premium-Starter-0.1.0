@@ -1,8 +1,9 @@
 package com.chefos.app
 
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.chefos.app.domain.auth.Role
@@ -33,7 +34,8 @@ class AppSmokeTest {
         see("COSTING")
         nav("Inventory")
         see("MASTER DATA")
-        compose.onAllNodesWithText("Stok").onFirst().performClick()
+        // The bottom bar also says "Stok", so pick the section tab.
+        compose.onNode(hasText("Stok") and !hasTestTag("nav_Inventory")).performClick()
         see("INVENTORY")
         tap("Pembelian")
         see("PURCHASING")
@@ -46,7 +48,7 @@ class AppSmokeTest {
         tap("Waste")
         see("LOSS")
         nav("Reports")
-        see("Ringkasan")
+        see("REPORTS")
         tap("Penjualan")
         see("REVENUE")
         tap("Kinerja")
