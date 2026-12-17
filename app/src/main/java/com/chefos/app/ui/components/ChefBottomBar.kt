@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chefos.app.ui.theme.Champagne
 import com.chefos.app.ui.theme.Ink
@@ -35,7 +36,7 @@ fun ChefBottomBar(selected: String, onSelect: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         containerColor = Panel,
         contentColor = Champagne,
-        tonalElevation = 0.sp.value.dp
+        tonalElevation = 0.dp
     ) {
         destinations.forEach { destination ->
             val active = selected == destination.route
