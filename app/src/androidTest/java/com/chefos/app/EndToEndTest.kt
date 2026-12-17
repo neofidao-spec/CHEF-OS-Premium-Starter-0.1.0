@@ -63,7 +63,7 @@ class EndToEndTest {
         type("Ulangi PIN", "123456")
         stage = "creating first admin account"
         compose.onNodeWithText("Buat akun admin").performScrollTo().performClick()
-        waitFor("Selamat datang, Fany")
+        waitFor("Ringkasan dapur")
 
         nav("Inventory")
         tap("+  Tambah bahan baku")
@@ -116,6 +116,6 @@ class EndToEndTest {
         tap("Keluar")
         type("PIN", "123456")
         tap("Masuk")
-        waitFor("Selamat datang, Fany")
+        waitFor("Ringkasan dapur")
     }
 }
