@@ -41,6 +41,8 @@ jobs:
             ./gradlew :app:assembleRelease --no-daemon -PrequireReleaseSigning
           else
             echo "No signing secrets configured; building a debug-signed release for smoke testing."
+            # Never reuse a keystore left behind by an earlier run.
+            rm -f app/build/keystore/release.jks
             ./gradlew :app:assembleRelease --no-daemon
           fi
       - name: Upload debug APK

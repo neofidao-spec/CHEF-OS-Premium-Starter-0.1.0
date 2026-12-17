@@ -66,11 +66,14 @@ android {
                 if (config.storeFile == null) {
                     if (project.hasProperty("requireReleaseSigning")) {
                         throw GradleException(
-                            "Release signing is not configured. Set the repository secrets " +
-                                "KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD, " +
-                                "or pass -PrequireReleaseSigning=false to build an unsigned artifact."
+                            "Release signing is not configured (stale keystore or missing secrets). " +
+                                "Set KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD, " +
+                                "or omit -PrequireReleaseSigning for a smoke-test build."
                         )
                     }
+                    // Remove any stale key from an earlier run so a debug fallback can never
+                    // silently reuse a broken or production key.
+                    layout.buildDirectory.file("keystore/release.jks").get().asFile.delete()
                     logger.warn("Release signing secrets are not set; using the debug key for this build.")
                     signingConfigs.getByName("debug")
                 } else {
