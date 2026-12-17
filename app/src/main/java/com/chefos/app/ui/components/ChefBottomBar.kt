@@ -1,16 +1,26 @@
 package com.chefos.app.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.material3.MaterialTheme
 import com.chefos.app.ui.theme.Champagne
 import com.chefos.app.ui.theme.Ink
 import com.chefos.app.ui.theme.Panel
@@ -19,15 +29,15 @@ import com.chefos.app.ui.theme.TextMuted
 private data class NavDestination(
     val route: String,
     val label: String,
-    val symbol: String
+    val icon: ImageVector
 )
 
 private val destinations = listOf(
-    NavDestination("Overview", "Ringkasan", "⌂"),
-    NavDestination("Recipes", "Resep", "◈"),
-    NavDestination("Inventory", "Stok", "▤"),
-    NavDestination("Tasks", "Tugas", "✓"),
-    NavDestination("Reports", "Laporan", "▥")
+    NavDestination("Overview", "Ringkasan", Icons.Outlined.BarChart),
+    NavDestination("Recipes", "Resep", Icons.Outlined.MenuBook),
+    NavDestination("Inventory", "Stok", Icons.Outlined.Inventory2),
+    NavDestination("Tasks", "Tugas", Icons.Outlined.TaskAlt),
+    NavDestination("Reports", "Laporan", Icons.Outlined.Description)
 )
 
 @Composable
@@ -36,7 +46,7 @@ fun ChefBottomBar(selected: String, onSelect: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         containerColor = Panel,
         contentColor = Champagne,
-        tonalElevation = 0.dp
+        tonalElevation = 3.dp
     ) {
         destinations.forEach { destination ->
             val active = selected == destination.route
@@ -45,16 +55,16 @@ fun ChefBottomBar(selected: String, onSelect: (String) -> Unit) {
                 selected = active,
                 onClick = { onSelect(destination.route) },
                 icon = {
-                    Text(
-                        destination.symbol,
-                        fontSize = 19.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+                    Icon(
+                        destination.icon,
+                        contentDescription = destination.label,
+                        modifier = Modifier.size(24.dp)
                     )
                 },
                 label = {
                     Text(
                         destination.label,
-                        fontSize = 10.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                     )
@@ -63,7 +73,7 @@ fun ChefBottomBar(selected: String, onSelect: (String) -> Unit) {
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = Ink,
                     selectedTextColor = Champagne,
-                    indicatorColor = Champagne,
+                    indicatorColor = Champagne.copy(alpha = 0.18f),
                     unselectedIconColor = TextMuted,
                     unselectedTextColor = TextMuted
                 )

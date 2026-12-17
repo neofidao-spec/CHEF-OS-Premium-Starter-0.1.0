@@ -25,7 +25,7 @@ fun RecipesScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier
     var deleting by remember { mutableStateOf<RecipeEntity?>(null) }
 
     ScreenList(modifier) {
-        item { Header("COSTING", "Recipes", "Biaya teoretis memakai harga bahan terbaru") }
+        item { Header("COSTING", "Resep", "Biaya teoretis memakai harga bahan terbaru") }
         if (canEdit) item { PrimaryButton("+  Buat resep", enabled = ingredients.isNotEmpty()) { adding = true } }
         if (ingredients.isEmpty()) item { EmptyState("Tambahkan bahan baku di Inventory terlebih dahulu.") }
         else if (recipes.isEmpty()) item { EmptyState("Belum ada resep standar.") }

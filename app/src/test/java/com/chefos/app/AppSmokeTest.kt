@@ -29,7 +29,7 @@ class AppSmokeTest {
         fun nav(name: String) = compose.onNodeWithTag("nav_$name").performClick()
 
         compose.runOnUiThread { compose.activity.session.user = UserSession(1, "Tes", Role.ADMIN) }
-        see("Selamat datang, Tes")
+        see("Ringkasan dapur")
         nav("Recipes")
         see("COSTING")
         nav("Inventory")
@@ -38,20 +38,21 @@ class AppSmokeTest {
         compose.onNode(hasText("Stok") and !hasTestTag("nav_Inventory")).performClick()
         see("INVENTORY")
         tap("Pembelian")
-        see("PURCHASING")
+        see("PEMBELIAN")
         nav("Tasks")
-        see("TEAM")
+        see("TEAM OPERASIONAL")
         tap("Produksi")
-        see("PRODUCTION")
+        see("PRODUKSI")
         tap("Safety")
-        see("FOOD SAFETY")
+        see("KEAMANAN MAKANAN")
         tap("Waste")
         see("LOSS")
         nav("Reports")
         see("REPORTS")
         tap("Penjualan")
-        see("REVENUE")
+        see("PENJUALAN")
         tap("Kinerja")
-        see("ANALYTICS")
+        see("KINERJA")
+
     }
 }

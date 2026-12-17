@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -13,12 +15,49 @@ android {
         applicationId = "com.chefos.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.0.1"
+        versionCode = 6
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+
+    // Room generated schemas are committed so migrations can be tested against history.
+    ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
+    signingConfigs {
+        // Release builds are signed with a stable key stored in CI secrets (KEYSTORE_BASE64 and
+        // friends). Without them the release is built unsigned; debug installs stay updatable.
+        create("release") {
+            if (System.getenv("KEYSTORE_BASE64") != null) {
+                val keystoreFile = layout.buildDirectory.file("keystore/release.jks").get().asFile
+                if (!keystoreFile.exists()) {
+                    keystoreFile.parentFile.mkdirs()
+                    Base64.getDecoder().decode(System.getenv("KEYSTORE_BASE64")).let(keystoreFile::writeBytes)
+                }
+                storeFile = keystoreFile
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            signingConfig = if (signingConfigs.getByName("release").storeFile != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -51,6 +90,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.room.runtime)

@@ -1,3 +1,16 @@
+## 1.1.0 — Professional polish and numeric safety
+
+- Fixed a parsing bug where a single dot in a quantity could be read as a thousands separator ("12.500" became 12500). Input now rejects ambiguous numbers and shows a hint instead of guessing.
+- Replaced the text-glyph navigation icons with Material icons and added a monochrome launcher icon for themed icons on Android 13+.
+- Dates in forms use the system date picker and display as "17 Des 2026" instead of raw yyyy-mm-dd text.
+- Stored domain codes (orders, waste, stock movements, ingredient categories) are translated in the UI; screens now use Indonesian titles consistently.
+- Dashboard cards no longer paint every value as green or warning; neutral metrics carry an accent colour only for genuine warnings. Dashboard shortcuts open recipes, stock and reports.
+- Forms show a busy state while saving and keep the user from double submitting; constraint and validation errors now come from the domain rules.
+- Numbers in forms reject input like "12.500" before it can silently change the quantity; unit conversion defaults are suggested when purchase and base units are chosen.
+- The launcher theme is dark from the first frame with a matching splash screen, and edge-to-edge rendering uses light system-bar icons on Android 15+.
+- Room schemas are committed, the release build is minified, and CI builds a release APK alongside the debug APK.
+- Release is version 1.1.0 (versionCode 6); CI artifacts remain debug builds unless repository secrets provide a stable release key.
+
 # Release notes
 
 ## 1.0.1 — Reliability and security hardening

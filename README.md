@@ -2,7 +2,18 @@
 
 **Professional Kitchen Management System for Android** — an offline-first workspace for executive chefs and kitchen teams.
 
-## Current release — 1.0.1
+## Current release — 1.1.0
+
+Professional polish: numeric input that cannot misread a quantity, native date pickers, Material icons, a dark splash/launcher theme, Indonesian screens with translated domain labels, non-alarmist dashboard metrics, and release builds in CI.
+
+### What changed in 1.1.0
+
+- Input no longer guesses: "12.500" is flagged instead of becoming 12500; use "12,5" or "12500".
+- Date fields use the Material date picker and show readable Indonesian dates.
+- Navigation uses real Material icons instead of text glyphs; the launcher has a monochrome layer for themed icons.
+- Dashboard shortcuts open recipes, stock and reports; cards report facts instead of always looking good.
+- Domain codes are translated in the UI (order, waste, movement and category labels).
+- Forms block duplicate submits and show domain validation messages; schemas are committed and release builds are minified.
 
 CHEF OS brings daily kitchen operations into one local-first application:
 
@@ -32,6 +43,7 @@ Open the project in Android Studio with **JDK 17** and **Android SDK 35**. The C
 ```bash
 ./gradlew :app:testDebugUnitTest --no-daemon
 ./gradlew :app:assembleDebug --no-daemon
+./gradlew :app:assembleRelease --no-daemon   # signed with CI secrets when configured
 ./gradlew :app:connectedDebugAndroidTest --no-daemon
 ```
 
@@ -63,12 +75,12 @@ Release history: [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)
 Production release gate: [docs/PRODUCTION_RELEASE_CHECKLIST.md](docs/PRODUCTION_RELEASE_CHECKLIST.md)  
 Database encryption design: [docs/ADR-0001-LOCAL-DATABASE-ENCRYPTION.md](docs/ADR-0001-LOCAL-DATABASE-ENCRYPTION.md)
 
-## Roadmap after 1.0.1
+## Roadmap after 1.1.0
 
-1. **1.1 — Executive insight:** validate dashboard KPIs against realistic kitchen scenarios; add reporting-period controls and clear calculation definitions.
-2. **1.2 — Operational UX:** accessibility and touch-target review, localization-ready resources, faster receiving/stock-count/prep/waste flows, and improved filtering.
-3. **2.0 — Release readiness:** production signing, repeatable versioning, device upgrade/recovery verification, privacy review and real-kitchen user acceptance testing.
+1. **1.2 — Executive insight:** validate dashboard KPIs against realistic kitchen scenarios; add reporting-period controls and clear calculation definitions.
+3. **1.3 — Operational UX:** accessibility and touch-target review, localization-ready resources, faster receiving/stock-count/prep/waste flows, and improved filtering.
+2. **2.0 — Release readiness:** production signing, repeatable versioning, device upgrade/recovery verification, privacy review and real-kitchen user acceptance testing.
 
 ### Release limitations
 
-The current CI artifact is a debug APK, not a production-signed build. The local Room database is not encrypted; AES-256-GCM protects exported backups only. Cloud sync and multi-device collaboration are not available.
+The CI builds a minified release APK too; it is only signed with a stable key when the repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD are configured. The local Room database is not encrypted; AES-256-GCM protects exported backups only. Cloud sync and multi-device collaboration are not available.

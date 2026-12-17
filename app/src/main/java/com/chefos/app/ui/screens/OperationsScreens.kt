@@ -34,7 +34,7 @@ fun TaskListScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
 
     ScreenList(modifier) {
-        item { Header("TEAM", "Tasks", "${tasks.count { it.completedAtEpochMillis == null }} tugas belum selesai") }
+        item { Header("TEAM OPERASIONAL", "Tugas", "${tasks.count { it.completedAtEpochMillis == null }} tugas belum selesai") }
         item { PrimaryButton("+  Tambah tugas") { adding = true } }
         error?.let { message -> item { Text(message, color = Negative) } }
         if (tasks.isEmpty()) item { EmptyState("Belum ada tugas.") }
@@ -75,7 +75,7 @@ fun TaskListScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
             Field(title, { title = it }, "Judul tugas")
             Field(station, { station = it }, "Station")
             Field(assignee, { assignee = it }, "Penanggung jawab")
-            Field(due, { due = it }, "Tenggat yyyy-mm-dd (opsional)")
+            DateField(due, { due = it }, "Tenggat (opsional)")
         }
     }
 }
@@ -91,7 +91,7 @@ fun ProductionScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
     val forecast = Forecast.portions(sales.map { DailySale(it.recipeId, it.epochDay, it.portions) }, repo.today())
 
     ScreenList(modifier) {
-        item { Header("PRODUCTION", "Production", "Produksi memotong stok secara FEFO/FIFO") }
+        item { Header("PRODUKSI", "Catat produksi", "Stok dipotong berdasarkan kedaluwarsa paling cepat (FEFO/FIFO)") }
         item { PrimaryButton("+  Catat produksi", enabled = recipes.isNotEmpty()) { producing = true } }
         if (forecast.isNotEmpty()) item {
             InfoCard(
@@ -132,7 +132,7 @@ fun ProductionScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
                 items.filter { it.recipeId == chosen.id }.forEach { line ->
                     val item = ingredients.firstOrNull { it.id == line.ingredientId }
                     val needed = RecipeCosting.required(line.quantityBaseUnits, line.yieldPercent, chosen.portions, amount)
-                    Text("• ${item?.name}: ${Input.quantity(needed)} ${item?.baseUnit}")
+                    Text("• ${item?.name ?: "Bahan"}: ${Input.quantity(needed)} ${item?.baseUnit}")
                 }
             }
         }
@@ -145,7 +145,7 @@ fun FoodSafetyScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     var adding by remember { mutableStateOf(false) }
 
     ScreenList(modifier) {
-        item { Header("FOOD SAFETY", "Checks", "${logs.count { !it.passed }} hasil di luar batas") }
+        item { Header("KEAMANAN MAKANAN", "Pemeriksaan", "${logs.count { !it.passed }} hasil di luar batas") }
         item { PrimaryButton("+  Catat pemeriksaan") { adding = true } }
         if (logs.isEmpty()) item { EmptyState("Belum ada catatan suhu atau kebersihan.") }
         items(logs, key = { it.id }) {

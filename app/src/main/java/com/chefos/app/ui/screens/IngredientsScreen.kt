@@ -27,7 +27,7 @@ fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modi
     var deleting by remember { mutableStateOf<IngredientEntity?>(null) }
 
     ScreenList(modifier) {
-        item { Header("MASTER DATA", "Ingredients", "${ingredients.size} bahan terdaftar • tersimpan di perangkat") }
+        item { Header("MASTER DATA", "Bahan baku", "${ingredients.size} bahan terdaftar • tersimpan di perangkat") }
         item { Field(search, { search = it }, "Cari bahan baku") }
         if (canEdit) item { PrimaryButton("+  Tambah bahan baku") { adding = true } }
         if (ingredients.isEmpty()) item { EmptyState("Belum ada bahan baku. Tambahkan bahan pertama untuk memulai.") }

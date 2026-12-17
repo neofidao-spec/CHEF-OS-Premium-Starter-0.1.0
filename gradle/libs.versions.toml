@@ -6,6 +6,7 @@ coreKtx = "1.16.0"
 lifecycle = "2.9.1"
 activityCompose = "1.10.1"
 composeBom = "2025.06.00"
+materialIconsExtended = "1.7.8"
 navigationCompose = "2.9.0"
 room = "2.7.2"
 sqlite = "2.4.0"
@@ -22,6 +23,7 @@ androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "materialIconsExtended" }
 androidx-compose-foundation = { module = "androidx.compose.foundation:foundation" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }

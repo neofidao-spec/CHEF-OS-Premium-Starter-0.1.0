@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- CHEF OS mark: a champagne toque inside a fine ring. Everything stays inside the 66 dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Chef hat -->
     <path
-        android:fillColor="#D6B779"
-        android:pathData="M39,62 C30,60 29,46 40,44 C40,32 56,28 61,37 C70,33 80,40 77,50 C76,57 72,61 69,62 L69,68 L39,68 Z M39,72 L69,72 L69,77 L39,77 Z" />
+        android:strokeColor="#59D6B779"
+        android:strokeWidth="1.5"
+        android:pathData="M24,54 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0" />
+    <group android:translateY="2">
+        <path
+            android:fillColor="#D6B779"
+            android:pathData="M31,47 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 M41,41 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0 M57,47 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 M37,47 L71,47 L69,65 L39,65 Z" />
+        <path
+            android:fillColor="#D6B779"
+            android:pathData="M39,68 L69,68 Q71,68 71,70 L71,73 Q71,75 69,75 L39,75 Q37,75 37,73 L37,70 Q37,68 39,68 Z" />
+        <path
+            android:strokeColor="#101316"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:pathData="M47,53 L47.6,62 M54,52 L54,62 M61,53 L60.4,62" />
+    </group>
 </vector>
