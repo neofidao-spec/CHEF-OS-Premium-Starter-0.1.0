@@ -335,4 +335,41 @@ class KitchenRepositoryTest {
         }
         assertEquals(0, repo.kitchen.observeShifts().first().size)
     }
+
+    @Test fun futureShiftIsRejectedAndFutureActivityIsExcludedFromPerformance() = runBlocking<Unit> {
+        val today = repo.today()
+        val tomorrow = today + 1
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repo.addShift("Made", "Hot", tomorrow, 8.0, 10_000) }
+        }
+        assertTrue(repo.kitchen.observeShifts().first().isEmpty())
+
+        val untilExclusive = java.time.LocalDate.ofEpochDay(today).plusDays(1)
+            .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val sales = listOf(
+            SaleEntity(recipeId = 1, recipeName = "Hari ini", portions = 1.0,
+                pricePerPortionRupiah = 10_000, theoreticalCost = 3_000.0, epochDay = today, actor = "Admin"),
+            SaleEntity(recipeId = 2, recipeName = "Besok", portions = 1.0,
+                pricePerPortionRupiah = 90_000, theoreticalCost = 20_000.0, epochDay = tomorrow, actor = "Admin")
+        )
+        val movements = listOf(
+            StockMovementEntity(ingredientId = 1, batchId = 1, type = MovementType.PRODUCTION.name,
+                quantity = -2.0, unit = "g", unitCost = 250.0, atEpochMillis = untilExclusive - 1,
+                reference = "today", actor = "Admin"),
+            StockMovementEntity(ingredientId = 1, batchId = 1, type = MovementType.PRODUCTION.name,
+                quantity = -100.0, unit = "g", unitCost = 250.0, atEpochMillis = untilExclusive + 1,
+                reference = "future", actor = "Admin")
+        )
+        val shifts = listOf(
+            ShiftEntity(personName = "Made", station = "Hot", epochDay = today, hours = 2.0, hourlyRateRupiah = 1_000),
+            ShiftEntity(personName = "Future", station = "Hot", epochDay = tomorrow, hours = 8.0, hourlyRateRupiah = 10_000)
+        )
+
+        val result = Summaries.performance(sales, movements, shifts, today - 29, today, untilExclusive)
+        assertEquals(10_000.0, result.revenue, 0.01)
+        assertEquals(3_000.0, result.theoreticalCost, 0.01)
+        assertEquals(500.0, result.actualCost, 0.01)
+        assertEquals(2_000.0, result.labourCost, 0.01)
+    }
+
 }
