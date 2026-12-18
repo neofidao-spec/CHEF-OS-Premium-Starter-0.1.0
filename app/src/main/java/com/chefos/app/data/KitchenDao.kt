@@ -57,6 +57,11 @@ interface KitchenDao {
 
     @Insert suspend fun insertSupplier(supplier: SupplierEntity): Long
 
+    @Update suspend fun updateSupplier(supplier: SupplierEntity)
+
+    @Query("DELETE FROM suppliers WHERE id = :id")
+    suspend fun deleteSupplier(id: Long)
+
     @Query("SELECT * FROM purchase_orders ORDER BY createdAtEpochMillis DESC, id DESC")
     fun observeOrders(): Flow<List<PurchaseOrderEntity>>
 
@@ -71,6 +76,9 @@ interface KitchenDao {
 
     @Query("SELECT * FROM purchase_order_lines WHERE orderId = :orderId")
     suspend fun orderLines(orderId: Long): List<PurchaseOrderLineEntity>
+
+    @Query("SELECT * FROM purchase_order_lines WHERE orderId IN (SELECT id FROM purchase_orders WHERE supplierId = :supplierId)")
+    suspend fun orderLinesForSupplier(supplierId: Long): List<PurchaseOrderLineEntity>
 
     @Insert suspend fun insertOrder(order: PurchaseOrderEntity): Long
     @Update suspend fun updateOrder(order: PurchaseOrderEntity)

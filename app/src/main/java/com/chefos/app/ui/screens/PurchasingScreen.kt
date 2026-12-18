@@ -12,6 +12,7 @@ import com.chefos.app.domain.common.Input
 import com.chefos.app.ui.Labels
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Negative
+import com.chefos.app.ui.theme.TextMuted
 
 @Composable
 fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier = Modifier) {
@@ -26,11 +27,28 @@ fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
     var addingOrder by remember { mutableStateOf(false) }
     var receiving by remember { mutableStateOf<PurchaseOrderLineEntity?>(null) }
     var cancelling by remember { mutableStateOf<PurchaseOrderEntity?>(null) }
+    var editingSupplier by remember { mutableStateOf<SupplierEntity?>(null) }
+    var deletingSupplier by remember { mutableStateOf<SupplierEntity?>(null) }
 
     ScreenList(modifier) {
         item { Header("PEMBELIAN", "Pesanan", "${suppliers.size} supplier • ${orders.count { it.status == OrderStatus.OPEN }} PO terbuka") }
         if (canBuy) item { PrimaryButton("+  Tambah supplier") { addingSupplier = true } }
         if (canBuy) item { PrimaryButton("+  Buat purchase order", enabled = suppliers.isNotEmpty() && ingredients.isNotEmpty()) { addingOrder = true } }
+        if (suppliers.isEmpty()) item { EmptyState("Belum ada supplier. Tambahkan supplier terlebih dahulu untuk membuat pesanan.") }
+        if (canBuy) {
+            item { SectionTitle("SUPPLIER") }
+            if (suppliers.isEmpty()) item { Text("Belum ada supplier.", color = TextMuted) }
+            items(suppliers, key = { "s${it.id}" }) { supplier ->
+                InfoCard(
+                    supplier.name,
+                    listOfNotNull(supplier.phone.ifBlank { null }).ifEmpty { listOf("Telepon belum diisi") },
+                    badge = "SUPPLIER"
+                ) {
+                    TextButton(onClick = { editingSupplier = supplier }) { Text("Ubah") }
+                    TextButton(onClick = { deletingSupplier = supplier }) { Text("Hapus", color = Negative) }
+                }
+            }
+        }
         if (orders.isEmpty()) item { EmptyState("Belum ada pesanan. Perlu minimal satu supplier dan satu bahan.") }
         items(orders, key = { it.id }) { order ->
             val own = lines.filter { it.orderId == order.id }
@@ -67,6 +85,21 @@ fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
         }
     }
     if (addingOrder) OrderDialog(repo, suppliers, ingredients) { addingOrder = false }
+    editingSupplier?.let { supplier ->
+        var name by remember { mutableStateOf(supplier.name) }
+        var phone by remember { mutableStateOf(supplier.phone) }
+        FormDialog("Ubah supplier", { editingSupplier = null }, {
+            repo.updateSupplier(supplier.copy(name = name, phone = phone))
+        }) {
+            Field(name, { name = it }, "Nama supplier")
+            Field(phone, { phone = it }, "Telepon (opsional)")
+        }
+    }
+    deletingSupplier?.let { supplier ->
+        ConfirmDialog("Hapus supplier", "${supplier.name} akan dihapus.", { deletingSupplier = null }) {
+            repo.deleteSupplier(supplier)
+        }
+    }
     receiving?.let { line ->
         val item = ingredients.firstOrNull { it.id == line.ingredientId }
         var quantity by remember { mutableStateOf(Input.editable(line.quantity - line.receivedQuantity)) }

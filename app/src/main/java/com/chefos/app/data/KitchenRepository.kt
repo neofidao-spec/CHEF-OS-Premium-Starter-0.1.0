@@ -233,6 +233,21 @@ class KitchenRepository(
         audit("Tambah supplier", name.trim())
     }
 
+    suspend fun updateSupplier(supplier: SupplierEntity) = db.withTransaction {
+        authorize(Permission.PURCHASE)
+        require(supplier.name.isNotBlank()) { "Nama supplier wajib diisi." }
+        kitchen.updateSupplier(supplier.copy(name = supplier.name.trim(), phone = supplier.phone.trim()))
+        audit("Ubahu supplier", supplier.name.trim())
+    }
+
+    suspend fun deleteSupplier(supplier: SupplierEntity) = db.withTransaction {
+        authorize(Permission.PURCHASE)
+        val inUse = kitchen.orderLinesForSupplier(supplier.id).isNotEmpty()
+        require(!inUse) { "Supplier masih dipakai pada pesanan." }
+        kitchen.deleteSupplier(supplier.id)
+        audit("Hapus supplier", supplier.name.trim())
+    }
+
     suspend fun createOrder(supplierId: Long, lines: List<OrderLineDraft>) = db.withTransaction {
         authorize(Permission.PURCHASE)
         require(lines.isNotEmpty()) { "Pesanan memerlukan minimal satu bahan." }
