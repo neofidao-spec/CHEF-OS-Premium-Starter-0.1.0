@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.room.Room
@@ -64,9 +65,10 @@ class ScreenshotTour {
     private fun tapTab(text: String) = compose.onNodeWithTag("tab_$text").performClick()
     private fun nav(name: String) = compose.onNodeWithTag("nav_$name").performClick()
     private fun tab(text: String) = compose.onNode(hasText(text) and !hasTestTag("nav_Inventory")).performClick()
-    private fun scroll() = compose.onRoot().performTouchInput {
-        // Swipe from mid-screen: starting at the bottom bar would let it swallow the gesture.
-        swipeUp(startY = 0.7f, endY = 0.15f)
+    private fun scroll() {
+        // Drive the list directly so the screenshots always show scrolled content,
+        // regardless of where the touch gesture lands.
+        compose.onNodeWithTag("screen_list").performScrollToIndex(Int.MAX_VALUE)
     }
 
     private fun dialog(name: String, opener: String) {

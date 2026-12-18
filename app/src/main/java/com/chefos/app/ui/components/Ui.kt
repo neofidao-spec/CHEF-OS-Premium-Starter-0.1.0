@@ -66,7 +66,7 @@ fun userMessage(error: Throwable): String = when (error) {
 @Composable
 fun ScreenList(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
     LazyColumn(
-        modifier = modifier.fillMaxSize().padding(horizontal = 18.dp),
+        modifier = modifier.fillMaxSize().padding(horizontal = 18.dp).testTag("screen_list"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(top = 20.dp, bottom = 28.dp),
         content = content
