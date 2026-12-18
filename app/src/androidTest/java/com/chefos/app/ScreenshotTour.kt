@@ -66,9 +66,14 @@ class ScreenshotTour {
     private fun nav(name: String) = compose.onNodeWithTag("nav_$name").performClick()
     private fun tab(text: String) = compose.onNode(hasText(text) and !hasTestTag("nav_Inventory")).performClick()
     private fun scroll() {
-        // Drive the list directly so the screenshots always show scrolled content,
-        // regardless of where the touch gesture lands.
-        compose.onNodeWithTag("screen_list").performScrollToIndex(Int.MAX_VALUE)
+        val list = compose.onNodeWithTag("screen_list")
+        // Scroll near the bottom when the list is long enough; fall back to a gesture
+        // on short lists so the screenshots still show the lower part of the content.
+        try {
+            list.performScrollToIndex(24)
+        } catch (_: Exception) {
+            compose.onRoot().performTouchInput { swipeUp(startY = 0.7f, endY = 0.15f) }
+        }
     }
 
     private fun dialog(name: String, opener: String) {
