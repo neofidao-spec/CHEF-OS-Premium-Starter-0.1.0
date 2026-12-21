@@ -30,6 +30,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
 
     ScreenList(modifier) {
         item { Header("TENAGA KERJA", "Tim", "${users.count { it.active }} akun aktif") }
+        item { InfoCard("Ikhtisar tim", listOf("${users.count { it.active }} akun aktif", "${users.count { !it.active }} akun nonaktif", "${shifts.size} catatan shift", "${training.size} catatan training"), badge = "TEAM OVERVIEW") }
         if (manageUsers) {
             item { SectionTitle("PENGGUNA") }
             item { PrimaryButton("+  Tambah pengguna") { addingUser = true } }
