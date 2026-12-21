@@ -35,6 +35,8 @@ fun TaskListScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
 
     ScreenList(modifier) {
         item { Header("TEAM OPERASIONAL", "Tugas", "${tasks.count { it.completedAtEpochMillis == null }} tugas belum selesai") }
+        item { InfoCard("Status tugas", listOf("${tasks.count { it.completedAtEpochMillis == null }} tugas terbuka", "${tasks.count { it.completedAtEpochMillis != null }} tugas selesai", "${tasks.count { it.completedAtEpochMillis == null && (it.dueEpochDay ?: Long.MAX_VALUE) < repo.today() }} tugas terlambat"), badge = "HARI INI") }
+        item { SectionTitle("DAFTAR TUGAS") }
         item { PrimaryButton("+  Tambah tugas") { adding = true } }
         error?.let { message -> item { Text(message, color = Negative) } }
         if (tasks.isEmpty()) item { EmptyState("Belum ada tugas.") }
@@ -92,6 +94,8 @@ fun ProductionScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
 
     ScreenList(modifier) {
         item { Header("PRODUKSI", "Catat produksi", "Stok dipotong berdasarkan kedaluwarsa paling cepat (FEFO/FIFO)") }
+        item { InfoCard("Ringkasan produksi", listOf("${recipes.size} resep tersedia", "${history.size} catatan produksi tersimpan", "${forecast.size} resep memiliki estimasi kebutuhan hari ini"), badge = "FEFO / FIFO") }
+        item { SectionTitle("CATATAN PRODUKSI") }
         item { PrimaryButton("+  Catat produksi", enabled = recipes.isNotEmpty()) { producing = true } }
         if (forecast.isNotEmpty()) item {
             InfoCard(
@@ -146,6 +150,8 @@ fun FoodSafetyScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
 
     ScreenList(modifier) {
         item { Header("KEAMANAN MAKANAN", "Pemeriksaan", "${logs.count { !it.passed }} hasil di luar batas") }
+        item { InfoCard("Ringkasan keamanan", listOf("${logs.size} pemeriksaan tercatat", "${logs.count { it.passed }} hasil lolos", "${logs.count { !it.passed }} hasil perlu tindakan koreksi"), badge = if (logs.any { !it.passed }) "TINJAU" else "MONITOR") }
+        item { SectionTitle("RIWAYAT PEMERIKSAAN") }
         item { PrimaryButton("+  Catat pemeriksaan") { adding = true } }
         if (logs.isEmpty()) item { EmptyState("Belum ada catatan suhu atau kebersihan.") }
         items(logs, key = { it.id }) {
