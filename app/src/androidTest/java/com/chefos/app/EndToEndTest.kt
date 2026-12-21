@@ -34,7 +34,7 @@ class EndToEndTest {
     private fun tap(text: String) {
         stage = "tapping: $text"
         waitFor(text)
-        compose.onNodeWithText(text).performClick()
+        compose.onNodeWithText(text, substring = true).performScrollTo().performClick()
     }
 
     private fun type(label: String, value: String) {
@@ -83,9 +83,9 @@ class EndToEndTest {
         tap("+  Buat resep")
         type("Nama resep", "Ayam goreng")
         tap("Pilih…")
-        tap("Ayam (g)")
-        type("Jumlah bersih (g)", "200")
-        compose.onNodeWithText("Tambah ke resep").performScrollTo().performClick()
+        tap("Ayam • g")
+        type("Jumlah digunakan (g)", "200")
+        compose.onNodeWithText("Tambah bahan").performScrollTo().performClick()
         save()
         waitFor("Total Rp")
 
