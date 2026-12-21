@@ -85,6 +85,40 @@ fun Header(overline: String, title: String, subtitle: String) {
 }
 
 @Composable
+fun ExecutiveHero(title: String, subtitle: String, identity: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = PanelElevated,
+        border = BorderStroke(1.dp, OutlineSubtle)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "EXECUTIVE OVERVIEW",
+                    color = Champagne,
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.6.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.weight(1f))
+                StatusBadge(identity, Champagne)
+            }
+            Text(
+                title,
+                color = TextPrimary,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(subtitle, color = TextMuted, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
 fun SectionTitle(text: String) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
