@@ -57,10 +57,10 @@ fun DashboardScreen(
     ScreenList(modifier) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Header(
-                    overline = "CHEF OS / Dapur",
+                ExecutiveHero(
                     title = "Ringkasan dapur",
-                    subtitle = "${Input.displayDate(today)} • ${user.role.label} • ${user.name}"
+                    subtitle = "${Input.displayDate(today)} • ${user.name}",
+                    identity = user.role.label
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -72,6 +72,7 @@ fun DashboardScreen(
                 }
             }
         }
+        item { SectionTitle("AKSES CEPAT") }
         item {
             ShortcutRow(
                 items = listOf(
