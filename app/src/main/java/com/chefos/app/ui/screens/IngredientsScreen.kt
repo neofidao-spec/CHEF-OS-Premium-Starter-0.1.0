@@ -32,7 +32,7 @@ fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modi
 
     ScreenList(modifier) {
         item { Header("MASTER DATA", "Bahan baku", "${ingredients.size} bahan terdaftar • tersimpan di perangkat") }
-        item { InfoCard("Katalog bahan", listOf("${ingredients.size} bahan terdaftar", "${ingredients.map { it.category }.distinct().size} kategori bahan", "${ingredients.count { it.parLevelBaseUnits > 0 }} bahan memiliki par level"), badge = "MASTER DATA") }
+        item { InfoCard("Katalog bahan", listOf("${ingredients.size} bahan terdaftar", "${ingredients.map { it.category }.distinct().size} kategori bahan", "${ingredients.count { it.parLevelBaseUnits > 0 }} bahan memiliki par level"), badge = "KATALOG") }
         item { Field(search, { search = it }, "Cari bahan baku") }
         item { SectionTitle("HASIL BAHAN BAKU") }
         item { Text("${filteredIngredients.size} bahan ditemukan", color = com.chefos.app.ui.theme.TextMuted) }
