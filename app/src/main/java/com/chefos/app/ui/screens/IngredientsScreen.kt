@@ -29,7 +29,10 @@ fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modi
 
     ScreenList(modifier) {
         item { Header("MASTER DATA", "Bahan baku", "${ingredients.size} bahan terdaftar • tersimpan di perangkat") }
+        item { InfoCard("Katalog bahan", listOf("${ingredients.size} bahan terdaftar", "${ingredients.map { it.category }.distinct().size} kategori bahan", "${ingredients.count { it.parLevelBaseUnits > 0 }} bahan memiliki par level"), badge = "MASTER DATA") }
         item { Field(search, { search = it }, "Cari bahan baku") }
+        item { SectionTitle("HASIL BAHAN BAKU") }
+        item { Text("${ingredients.count { it.name.contains(search, ignoreCase = true) }} bahan ditemukan", color = com.chefos.app.ui.theme.TextMuted) }
         if (canEdit) item { PrimaryButton("+  Tambah bahan baku") { adding = true } }
         if (ingredients.isEmpty()) item { EmptyState("Belum ada bahan baku. Tambahkan bahan pertama untuk memulai.") }
         items(ingredients.filter { it.name.contains(search, ignoreCase = true) }, key = { it.id }) { item ->
