@@ -32,6 +32,8 @@ fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
 
     ScreenList(modifier) {
         item { Header("PEMBELIAN", "Pesanan", "${suppliers.size} supplier • ${orders.count { it.status == OrderStatus.OPEN }} PO terbuka") }
+        item { InfoCard("Ikhtisar pengadaan", listOf("${suppliers.size} supplier terdaftar", "${orders.count { it.status == OrderStatus.OPEN }} purchase order terbuka", "${orders.count { it.status != OrderStatus.OPEN }} pesanan selesai atau dibatalkan", "${lines.count { it.receivedQuantity < it.quantity }} baris menunggu penerimaan"), badge = "PROCUREMENT") }
+        item { SectionTitle("AKSI PENGADAAN") }
         if (canBuy) item { PrimaryButton("+  Tambah supplier") { addingSupplier = true } }
         if (canBuy) item { PrimaryButton("+  Buat purchase order", enabled = suppliers.isNotEmpty() && ingredients.isNotEmpty()) { addingOrder = true } }
         if (suppliers.isEmpty()) item { EmptyState("Belum ada supplier. Tambahkan supplier terlebih dahulu untuk membuat pesanan.") }
