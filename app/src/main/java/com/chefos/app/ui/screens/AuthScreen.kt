@@ -1,9 +1,12 @@
 package com.chefos.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -66,27 +69,46 @@ fun AuthScreen(repo: KitchenRepository, auth: AuthRepository, onSignedIn: (UserS
     }
 
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Text("CHEF OS", color = Champagne, fontSize = 12.sp, letterSpacing = 3.sp)
-        if (users.isEmpty()) {
-            Text("Akun admin pertama", color = TextPrimary, fontSize = 24.sp)
-            Text("Catat PIN ini. PIN admin yang hilang tidak bisa dipulihkan.", color = TextMuted, fontSize = 12.sp)
-            Field(name, { name = it }, "Nama")
-            Field(pin, { pin = it }, "PIN (6–8 digit)", secret = true)
-            Field(repeat, { repeat = it }, "Ulangi PIN", secret = true)
-            PrimaryButton("Buat akun admin", enabled = !busy) {
-                if (pin != repeat) error = "PIN tidak sama." else submit { auth.createFirstAdmin(name, pin) }
-            }
-        } else {
-            Text("Selamat datang", color = TextPrimary, fontSize = 24.sp)
-            Picker("Pengguna", active, account, { "${it.name} (${Role.valueOf(it.role).label})" }) { selected = it }
-            Field(pin, { pin = it }, "PIN", secret = true)
-            PrimaryButton("Masuk", enabled = !busy && account != null) {
-                account?.let { user -> submit { auth.login(user.id, pin) } }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("CHEF OS", color = Champagne, fontSize = 12.sp, letterSpacing = 3.sp)
+            Text("Kitchen operations, in control.", color = TextPrimary, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
+            Text("Ruang kerja operasional dapur yang tertata.", color = TextMuted, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            color = Panel,
+            border = BorderStroke(1.dp, OutlineSubtle)
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                if (users.isEmpty()) {
+                    Text("PENYIAPAN AWAL", color = Champagne, fontSize = 11.sp, letterSpacing = 1.5.sp)
+                    Text("Akun admin pertama", color = TextPrimary, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+                    Text("Catat PIN ini. PIN admin yang hilang tidak bisa dipulihkan.", color = TextMuted, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    Field(name, { name = it }, "Nama")
+                    Field(pin, { pin = it }, "PIN (6–8 digit)", secret = true)
+                    Field(repeat, { repeat = it }, "Ulangi PIN", secret = true)
+                    PrimaryButton("Buat akun admin", enabled = !busy) {
+                        if (pin != repeat) error = "PIN tidak sama." else submit { auth.createFirstAdmin(name, pin) }
+                    }
+                } else {
+                    Text("AKSES TIM", color = Champagne, fontSize = 11.sp, letterSpacing = 1.5.sp)
+                    Text("Selamat datang", color = TextPrimary, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+                    Picker("Pengguna", active, account, { "${it.name} (${Role.valueOf(it.role).label})" }) { selected = it }
+                    Field(pin, { pin = it }, "PIN", secret = true)
+                    PrimaryButton("Masuk", enabled = !busy && account != null) {
+                        account?.let { user -> submit { auth.login(user.id, pin) } }
+                    }
+                }
+                error?.let { Text(it, color = Negative, fontSize = 12.sp) }
             }
         }
-        error?.let { Text(it, color = Negative, fontSize = 12.sp) }
+        Text("Data dapur disimpan secara lokal di perangkat ini.", color = TextMuted, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
     }
 }
