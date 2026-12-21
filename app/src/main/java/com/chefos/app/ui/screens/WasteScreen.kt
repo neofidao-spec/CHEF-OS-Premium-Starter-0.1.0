@@ -35,7 +35,9 @@ fun WasteScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
                 if (finance) "Total disetujui ${Input.rupiah(total)}" else "Pengajuan menunggu persetujuan Chef atau Admin"
             )
         }
+        item { InfoCard("Ikhtisar waste", listOf("${waste.count { it.status == WasteStatus.PENDING }} menunggu persetujuan", "${waste.count { it.status == WasteStatus.APPROVED }} disetujui", "${waste.count { it.status == WasteStatus.REJECTED }} ditolak"), badge = "WASTE CONTROL") }
         item { PrimaryButton("+  Catat waste", enabled = ingredients.isNotEmpty()) { adding = true } }
+        item { SectionTitle("RIWAYAT WASTE") }
         if (waste.isEmpty()) item { EmptyState("Belum ada waste tercatat.") }
         items(waste, key = { it.id }) { entry ->
             InfoCard(
