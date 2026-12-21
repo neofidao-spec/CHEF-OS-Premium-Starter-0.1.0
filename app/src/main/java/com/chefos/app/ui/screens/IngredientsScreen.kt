@@ -26,13 +26,24 @@ fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modi
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<IngredientEntity?>(null) }
     var deleting by remember { mutableStateOf<IngredientEntity?>(null) }
+    val filteredIngredients = remember(ingredients, search) {
+        ingredients.filter { it.name.contains(search.trim(), ignoreCase = true) }
+    }
 
     ScreenList(modifier) {
         item { Header("MASTER DATA", "Bahan baku", "${ingredients.size} bahan terdaftar • tersimpan di perangkat") }
+        item { InfoCard("Katalog bahan", listOf("${ingredients.size} bahan terdaftar", "${ingredients.map { it.category }.distinct().size} kategori bahan", "${ingredients.count { it.parLevelBaseUnits > 0 }} bahan memiliki par level"), badge = "KATALOG") }
         item { Field(search, { search = it }, "Cari bahan baku") }
+        item { SectionTitle("HASIL BAHAN BAKU") }
+        item { Text("${filteredIngredients.size} bahan ditemukan", color = com.chefos.app.ui.theme.TextMuted) }
         if (canEdit) item { PrimaryButton("+  Tambah bahan baku") { adding = true } }
-        if (ingredients.isEmpty()) item { EmptyState("Belum ada bahan baku. Tambahkan bahan pertama untuk memulai.") }
-        items(ingredients.filter { it.name.contains(search, ignoreCase = true) }, key = { it.id }) { item ->
+        if (filteredIngredients.isEmpty()) item {
+            EmptyState(
+                if (ingredients.isEmpty()) "Belum ada bahan baku. Tambahkan bahan pertama untuk memulai."
+                else "Tidak ada bahan yang cocok dengan pencarian \"${search.trim()}\"."
+            )
+        }
+        items(filteredIngredients, key = { it.id }) { item ->
             InfoCard(
                 title = item.name,
                 lines = listOf(

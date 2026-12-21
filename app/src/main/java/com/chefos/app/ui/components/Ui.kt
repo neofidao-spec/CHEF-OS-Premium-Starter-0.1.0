@@ -66,32 +66,62 @@ fun userMessage(error: Throwable): String = when (error) {
 @Composable
 fun ScreenList(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
     LazyColumn(
-        modifier = modifier.fillMaxSize().padding(horizontal = 18.dp).testTag("screen_list"),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 20.dp, bottom = 28.dp),
+        modifier = modifier.fillMaxSize().padding(horizontal = 20.dp).testTag("screen_list"),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         content = content
     )
 }
 
 @Composable
 fun Header(overline: String, title: String, subtitle: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            overline.uppercase(),
-            color = Champagne,
-            style = MaterialTheme.typography.labelSmall,
-            letterSpacing = 1.6.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(title, color = TextPrimary, style = MaterialTheme.typography.headlineMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(overline.uppercase(), color = Champagne, style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = TextPrimary, style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold)
         Text(subtitle, color = TextMuted, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+fun ExecutiveHero(title: String, subtitle: String, identity: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = PanelElevated,
+        border = BorderStroke(1.dp, OutlineSubtle)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "EXECUTIVE OVERVIEW",
+                    color = Champagne,
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.6.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.weight(1f))
+                StatusBadge(identity, Champagne)
+            }
+            Text(
+                title,
+                color = TextPrimary,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(subtitle, color = TextMuted, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
 @Composable
 fun SectionTitle(text: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -201,13 +231,13 @@ fun InfoCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Panel,
         border = BorderStroke(1.dp, OutlineSubtle)
     ) {
         Column(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 15.dp, bottom = if (actions != null) 6.dp else 15.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (actions != null) 8.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -267,25 +297,28 @@ fun ShortcutTile(
     icon: ImageVector,
     tint: Color = Champagne,
     tag: String? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
-        modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 88.dp).then(
+            if (tag != null) Modifier.testTag(tag) else Modifier
+        ),
+        shape = RoundedCornerShape(16.dp),
         color = Panel,
         border = BorderStroke(1.dp, OutlineSubtle)
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(shape = CircleShape, color = tint.copy(alpha = 0.14f)) {
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(9.dp).size(22.dp))
             }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(label, color = TextPrimary, style = MaterialTheme.typography.titleSmall)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(label, color = TextPrimary, style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 Text(description, color = TextMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2)
             }
         }
@@ -300,16 +333,12 @@ fun ShortcutRow(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (label, description, icon) ->
-                    ShortcutTile(
-                        label = label,
-                        description = description,
-                        icon = icon,
-                        tag = tags[label],
-                        onClick = { onClick(label) }
-                    )
+                    ShortcutTile(label, description, icon, tag = tags[label],
+                        modifier = Modifier.weight(1f), onClick = { onClick(label) })
                 }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -373,7 +402,7 @@ fun FormDialog(
         dismissButton = {
             TextButton(enabled = !busy, onClick = onDismiss) { Text("Batal", color = TextMuted) }
         },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(22.dp),
         containerColor = Panel,
         titleContentColor = TextPrimary,
         textContentColor = TextMuted

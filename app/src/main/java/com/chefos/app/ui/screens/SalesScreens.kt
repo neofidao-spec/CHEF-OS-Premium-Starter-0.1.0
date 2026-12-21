@@ -23,6 +23,8 @@ fun SalesScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
 
     ScreenList(modifier) {
         item { Header("PENJUALAN", "Penjualan", "Penjualan tidak memotong stok; stok berkurang lewat produksi") }
+        item { InfoCard("Ikhtisar 30 hari", listOf("${sales.count { it.epochDay >= repo.today() - 29 }} transaksi tercatat", "${Input.quantity(sales.filter { it.epochDay >= repo.today() - 29 }.sumOf { it.portions })} porsi terjual", "Pendapatan ${Input.rupiah(sales.filter { it.epochDay >= repo.today() - 29 }.sumOf { it.portions * it.pricePerPortionRupiah })}"), badge = "30 HARI") }
+        item { SectionTitle("RIWAYAT PENJUALAN") }
         item { PrimaryButton("+  Catat penjualan", enabled = recipes.isNotEmpty()) { adding = true } }
         if (sales.isEmpty()) item { EmptyState("Belum ada penjualan.") }
         items(sales.take(60), key = { it.id }) { sale ->

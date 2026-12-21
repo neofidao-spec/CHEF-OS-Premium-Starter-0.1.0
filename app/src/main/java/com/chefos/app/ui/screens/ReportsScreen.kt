@@ -98,6 +98,8 @@ fun ReportsScreen(
                 )
             )
         }
+        item { SectionTitle("PRIORITAS OPERASIONAL") }
+        item { InfoCard("Tindakan yang perlu ditinjau", listOf("${low.size} bahan berada di bawah par level", "${expiring.size} batch perlu pemeriksaan kedaluwarsa", "${audit.size} aktivitas audit terbaru tersedia"), badge = if (low.isEmpty() && expiring.isEmpty()) "TERKENDALI" else "TINJAU") }
         item { SectionTitle("PERLU DIBELI (DI BAWAH PAR)") }
         if (low.isEmpty()) item { EmptyState("Semua bahan memenuhi par level.") }
         items(low, key = { "low${it.first.id}" }) { (item, shortfall) ->
