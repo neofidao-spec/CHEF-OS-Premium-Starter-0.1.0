@@ -146,10 +146,23 @@ private fun OrderDialog(
     var lineError by remember { mutableStateOf<String?>(null) }
 
     FormDialog("Purchase order", onDismiss, {
-        require(quantity.isBlank()) { "Tekan \"Tambah ke PO\" atau kosongkan jumlah." }
-        repo.createOrder(requireNotNull(supplier) { "Pilih supplier." }.id, lines)
+        // Accept the last completed line directly on Save as well as through
+        // "Tambah ke PO". This avoids silently losing the line when users
+        // expect the primary Save action to include the values still in fields.
+        val pendingLine = if (selected != null || quantity.isNotBlank() || price.isNotBlank()) {
+            val item = requireNotNull(selected) { "Pilih bahan untuk baris terakhir." }
+            val amount = Input.decimal(quantity)
+            require(amount != null && amount > 0.0) { "Jumlah pesanan harus lebih besar dari nol." }
+            val unitPrice = price.toLongOrNull()
+            require(unitPrice != null && unitPrice >= 0L) { "Isi harga per unit beli yang valid." }
+            OrderLineDraft(item.id, amount, unitPrice)
+        } else null
+        val finalLines = lines + listOfNotNull(pendingLine)
+        require(finalLines.isNotEmpty()) { "Tambahkan minimal satu bahan ke purchase order." }
+        repo.createOrder(requireNotNull(supplier) { "Pilih supplier." }.id, finalLines)
     }) {
         Picker("Supplier", suppliers, supplier, { it.name }) { supplier = it }
+        FormNote("Isi bahan, jumlah, dan harga. Tekan Simpan untuk menyimpan PO; tombol Tambah ke PO bisa dipakai untuk menambahkan beberapa bahan.")
         lines.forEachIndexed { index, line ->
             val item = ingredients.firstOrNull { it.id == line.ingredientId }
             TextButton(onClick = { lines = lines.filterIndexed { i, _ -> i != index } }) {
