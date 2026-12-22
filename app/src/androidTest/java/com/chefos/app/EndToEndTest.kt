@@ -3,6 +3,7 @@ package com.chefos.app
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,7 +35,12 @@ class EndToEndTest {
     private fun tap(text: String) {
         stage = "tapping: $text"
         waitFor(text)
-        compose.onNodeWithText(text).performClick()
+        val node = compose.onNodeWithText(text, substring = true)
+        try {
+            node.performClick()
+        } catch (_: AssertionError) {
+            node.performScrollTo().performClick()
+        }
     }
 
     private fun type(label: String, value: String) {
@@ -50,10 +56,20 @@ class EndToEndTest {
 
     private fun save() {
         stage = "saving form"
-        tap("Simpan")
+        compose.waitUntil(30_000) {
+            compose.onAllNodes(hasText("Simpan resep", substring = false)).fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodes(hasText("Simpan", substring = false)).fetchSemanticsNodes().isNotEmpty()
+        }
+        val recipeSave = compose.onAllNodes(hasText("Simpan resep", substring = false))
+        if (recipeSave.fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithText("Simpan resep", substring = false).performClick()
+        } else {
+            compose.onNodeWithText("Simpan", substring = false).performClick()
+        }
         stage = "waiting for form to close after save"
         compose.waitUntil(30_000) {
-            compose.onAllNodes(hasText("Simpan")).fetchSemanticsNodes().isEmpty()
+            compose.onAllNodes(hasText("Simpan resep", substring = false)).fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodes(hasText("Simpan", substring = false)).fetchSemanticsNodes().isEmpty()
         }
     }
 
@@ -83,9 +99,9 @@ class EndToEndTest {
         tap("+  Buat resep")
         type("Nama resep", "Ayam goreng")
         tap("Pilih…")
-        tap("Ayam (g)")
-        type("Jumlah bersih (g)", "200")
-        compose.onNodeWithText("Tambah ke resep").performScrollTo().performClick()
+        tap("Ayam • g")
+        type("Jumlah digunakan (g)", "200")
+        compose.onNodeWithText("Tambah bahan").performScrollTo().performClick()
         save()
         waitFor("Total Rp")
 

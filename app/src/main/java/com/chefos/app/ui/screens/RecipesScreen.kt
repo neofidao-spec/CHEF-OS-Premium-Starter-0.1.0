@@ -88,34 +88,62 @@ private fun RecipeDialog(
     var yieldPercent by remember { mutableStateOf("100") }
     var lineError by remember { mutableStateOf<String?>(null) }
 
+    val parsedQuantity = runCatching { Input.decimal(quantity) }.getOrNull()
+    val parsedYield = runCatching { Input.decimal(yieldPercent) }.getOrNull()
+    val canAddLine = selected != null && parsedQuantity != null && parsedQuantity > 0.0 &&
+        parsedYield != null && parsedYield > 0.0 && parsedYield <= 100.0
+
     FormDialog(
-        title = if (existing == null) "Resep baru" else "Ubah resep",
+        title = if (existing == null) "Buat resep" else "Ubah resep",
         onDismiss = onDismiss,
+        confirmLabel = if (existing == null) "Simpan resep" else "Simpan perubahan",
         onSubmit = {
-            require(quantity.isBlank()) { "Tekan \"Tambah ke resep\" atau kosongkan jumlah bahan." }
+            require(quantity.isBlank()) { "Selesaikan atau kosongkan input bahan sebelum menyimpan resep." }
             repo.saveRecipe(existing?.id ?: 0L, name, Input.positive(portions, "Porsi"), price.toLongOrNull() ?: 0L, lines)
         }
     ) {
-        Field(name, { name = it }, "Nama resep")
-        Field(portions, { portions = it }, "Jumlah porsi", number = true)
+        FormNote(
+            if (existing == null) "Buat standar resep dengan mengisi informasi dasar, lalu tambahkan semua bahan yang digunakan."
+            else "Perbarui informasi resep dan komposisi bahan. Perubahan akan disimpan sebagai satu resep."
+        )
+        SectionTitle("1. INFORMASI RESEP")
+        Field(name, { name = it }, "Nama resep", hint = "Contoh: Chicken Curry")
+        Field(portions, { portions = it }, "Hasil resep (porsi)", number = true, hint = "Jumlah porsi dari satu kali produksi")
         Field(price, { price = it.filter(Char::isDigit) }, "Harga jual per porsi (opsional)", number = true)
-        SectionTitle("BAHAN")
-        lines.forEachIndexed { index, line ->
-            val item = ingredients.firstOrNull { it.id == line.ingredientId }
-            TextButton(onClick = { lines = lines.filterIndexed { i, _ -> i != index } }) {
-                Text("✕ ${item?.name}: ${Input.quantity(line.quantityBaseUnits)} ${item?.baseUnit} @${Input.quantity(line.yieldPercent)}%")
-            }
+
+        SectionTitle("2. TAMBAHKAN BAHAN")
+        FormNote("Pilih bahan baku, masukkan jumlah yang digunakan, lalu tekan Tambah bahan.")
+        Picker("Pilih bahan baku", ingredients, selected, { "${it.name} • ${it.baseUnit}" }) {
+            selected = it
+            lineError = null
         }
-        Picker("Bahan", ingredients, selected, { "${it.name} (${it.baseUnit})" }) { selected = it }
-        Field(quantity, { quantity = it }, "Jumlah bersih (${selected?.baseUnit ?: "unit dasar"})", number = true)
-        Field(yieldPercent, { yieldPercent = it }, "Yield (%)", number = true)
+        Field(
+            quantity,
+            { quantity = it; lineError = null },
+            "Jumlah digunakan (${selected?.baseUnit ?: "unit dasar"})",
+            number = true,
+            hint = "Masukkan jumlah bersih yang masuk ke resep"
+        )
+        Field(
+            yieldPercent,
+            { yieldPercent = it; lineError = null },
+            "Yield bahan (%)",
+            number = true,
+            hint = "Gunakan 100 jika tidak ada susut bahan"
+        )
         lineError?.let { Text(it, color = Negative) }
-        TextButton(onClick = {
+        PrimaryButton(
+            text = "Tambah bahan",
+            enabled = canAddLine,
+            icon = null
+        ) {
             val item = selected
-            val amount = Input.decimal(quantity)
-            val usable = Input.decimal(yieldPercent)
-            if (item == null || amount == null || amount <= 0 || usable == null || usable <= 0 || usable > 100) {
-                lineError = "Pilih bahan, isi jumlah > 0 dan yield 1–100."
+            val amount = parsedQuantity
+            val usable = parsedYield
+            if (item == null || amount == null || amount <= 0.0 || usable == null || usable <= 0.0 || usable > 100.0) {
+                lineError = "Periksa bahan, jumlah, dan yield. Yield harus 1–100%."
+            } else if (lines.any { it.ingredientId == item.id }) {
+                lineError = "Bahan ini sudah ada di daftar. Hapus baris lama jika ingin mengganti jumlahnya."
             } else {
                 lines = lines + RecipeLineDraft(item.id, amount, usable)
                 selected = null
@@ -123,6 +151,20 @@ private fun RecipeDialog(
                 yieldPercent = "100"
                 lineError = null
             }
-        }) { Text("Tambah ke resep") }
+        }
+
+        SectionTitle("3. KOMPOSISI RESEP (${lines.size})")
+        if (lines.isEmpty()) {
+            EmptyState("Belum ada bahan. Tambahkan bahan satu per satu sebelum menyimpan resep.")
+        } else {
+            lines.forEachIndexed { index, line ->
+                val item = ingredients.firstOrNull { it.id == line.ingredientId }
+                DraftLine(
+                    text = "${item?.name ?: "Bahan tidak ditemukan"}\n${Input.quantity(line.quantityBaseUnits)} ${item?.baseUnit ?: ""} • Yield ${Input.quantity(line.yieldPercent)}%",
+                    onRemove = { lines = lines.filterIndexed { i, _ -> i != index } }
+                )
+            }
+            FormNote("Periksa kembali daftar bahan sebelum menekan Simpan resep.")
+        }
     }
 }
