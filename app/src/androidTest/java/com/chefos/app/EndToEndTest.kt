@@ -3,6 +3,7 @@ package com.chefos.app
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -61,7 +62,7 @@ class EndToEndTest {
         }
         val recipeSave = compose.onAllNodes(hasText("Simpan resep", substring = false))
         if (recipeSave.fetchSemanticsNodes().isNotEmpty()) {
-            recipeSave.onFirst().performClick()
+            compose.onNodeWithText("Simpan resep", substring = false).performClick()
         } else {
             compose.onNodeWithText("Simpan", substring = false).performClick()
         }
@@ -71,6 +72,7 @@ class EndToEndTest {
                 compose.onAllNodes(hasText("Simpan", substring = false)).fetchSemanticsNodes().isEmpty()
         }
     }
+
     @Test fun ingredientToProduction() {
         type("Nama", "Fany")
         type("PIN (6–8 digit)", "123456")
