@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -113,7 +114,16 @@ class ScreenshotTour {
         shot("overview_more")
         nav("Recipes")
         shot("recipes")
-        dialog("recipe_form", "Buat resep")
+        tap("Buat resep")
+        shot("recipe_form")
+        tap("Pilih bahan")
+        shot("recipe_choose")
+        compose.onNodeWithTag("choose_Ayam fillet").performClick()
+        compose.onNodeWithTag("choose_Minyak goreng").performClick()
+        tap("Pakai (2)")
+        shot("recipe_filled")
+        compose.onNodeWithContentDescription("Tutup").performClick()
+        tap("Buang")
         nav("Inventory")
         shot("ingredients")
         dialog("ingredient_form", "Tambah bahan baku")

@@ -82,11 +82,13 @@ class EndToEndTest {
         nav("Recipes")
         tap("Buat resep")
         type("Nama resep", "Ayam goreng")
-        tap("Pilih…")
-        tap("Ayam (g)")
-        type("Jumlah bersih (g)", "200")
-        compose.onNodeWithText("Tambah ke resep").performScrollTo().performClick()
-        save()
+        stage = "choosing the ingredient"
+        compose.onNodeWithText("Pilih bahan").performScrollTo().performClick()
+        compose.onNodeWithTag("choose_Ayam").performClick()
+        tap("Pakai (1)")
+        stage = "entering the ingredient quantity"
+        compose.onNodeWithText("Jumlah (g)").performScrollTo().performTextInput("200")
+        tap("Simpan resep")
         waitFor("Total Rp")
 
         nav("Tasks")
