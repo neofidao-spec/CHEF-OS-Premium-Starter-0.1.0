@@ -1,6 +1,7 @@
 package com.chefos.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -29,20 +31,15 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.chefos.app.domain.common.Input
 import com.chefos.app.ui.StatusLabel
-import com.chefos.app.ui.theme.Ink
-import com.chefos.app.ui.theme.Champagne
+import com.chefos.app.ui.Tone
+import com.chefos.app.ui.theme.Positive
+import com.chefos.app.ui.theme.Warning
 import com.chefos.app.ui.theme.Info
 import com.chefos.app.ui.theme.Negative
 import com.chefos.app.ui.theme.Neutral
-import com.chefos.app.ui.theme.OutlineSubtle
-import com.chefos.app.ui.theme.Panel
-import com.chefos.app.ui.theme.PanelElevated
-import com.chefos.app.ui.theme.TextMuted
-import com.chefos.app.ui.theme.TextPrimary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -74,66 +71,21 @@ fun ScreenList(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit)
 }
 
 @Composable
-fun Header(overline: String, title: String, subtitle: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(overline.uppercase(), color = Champagne, style = MaterialTheme.typography.labelSmall,
-            letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-        Text(title, color = TextPrimary, style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.SemiBold)
-        Text(subtitle, color = TextMuted, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-fun ExecutiveHero(title: String, subtitle: String, identity: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = PanelElevated,
-        border = BorderStroke(1.dp, OutlineSubtle)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "EXECUTIVE OVERVIEW",
-                    color = Champagne,
-                    style = MaterialTheme.typography.labelSmall,
-                    letterSpacing = 1.6.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.weight(1f))
-                StatusBadge(identity, Champagne)
-            }
-            Text(
-                title,
-                color = TextPrimary,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(subtitle, color = TextMuted, style = MaterialTheme.typography.bodyMedium)
-        }
+fun Header(title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium)
+        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
 @Composable
 fun SectionTitle(text: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text.uppercase(),
-            color = TextMuted,
-            style = MaterialTheme.typography.labelSmall,
-            letterSpacing = 1.3.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        HorizontalDivider(modifier = Modifier.weight(1f), color = OutlineSubtle)
-    }
+    Text(
+        text,
+        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(top = 8.dp)
+    )
 }
 
 @Composable
@@ -141,16 +93,16 @@ fun EmptyState(text: String, icon: ImageVector = Icons.Outlined.Inbox) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Panel,
-        border = BorderStroke(1.dp, OutlineSubtle)
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = Champagne.copy(alpha = 0.8f), modifier = Modifier.size(28.dp))
-            Text(text, color = TextMuted, style = MaterialTheme.typography.bodyMedium)
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f), modifier = Modifier.size(28.dp))
+            Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -168,10 +120,10 @@ fun PrimaryButton(
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Champagne,
-            contentColor = Ink,
-            disabledContainerColor = PanelElevated,
-            disabledContentColor = TextMuted
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.background,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ),
         shape = RoundedCornerShape(14.dp),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 13.dp)
@@ -192,8 +144,8 @@ fun SecondaryButton(text: String, icon: ImageVector? = null, enabled: Boolean = 
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, if (enabled) Champagne.copy(alpha = 0.55f) else OutlineSubtle),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = Champagne, disabledContentColor = TextMuted)
+        border = BorderStroke(1.dp, if (enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -204,7 +156,7 @@ fun SecondaryButton(text: String, icon: ImageVector? = null, enabled: Boolean = 
 }
 
 @Composable
-fun StatusBadge(text: String, color: Color = Champagne) {
+fun StatusBadge(text: String, color: Color = MaterialTheme.colorScheme.primary) {
     Surface(shape = CircleShape, color = color.copy(alpha = 0.14f)) {
         Text(
             text,
@@ -218,22 +170,34 @@ fun StatusBadge(text: String, color: Color = Champagne) {
 }
 
 @Composable
-fun StatusBadge(label: StatusLabel) = StatusBadge(label.text, label.color)
+fun StatusBadge(label: StatusLabel) = StatusBadge(
+    label.text,
+    when (label.tone) {
+        Tone.INFO -> Info
+        Tone.POSITIVE -> Positive
+        Tone.WARNING -> Warning
+        Tone.NEGATIVE -> Negative
+        Tone.NEUTRAL -> Neutral
+    }
+)
 
 @Composable
 fun InfoCard(
     title: String,
     lines: List<String>,
     badge: Any? = null,
-    badgeColor: Color = Champagne,
+    badgeColor: Color = MaterialTheme.colorScheme.primary,
     body: (@Composable ColumnScope.() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(
+            if (onClick != null) Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick) else Modifier
+        ),
         shape = RoundedCornerShape(16.dp),
-        color = Panel,
-        border = BorderStroke(1.dp, OutlineSubtle)
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (actions != null) 8.dp else 16.dp),
@@ -244,7 +208,7 @@ fun InfoCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(title, color = TextPrimary, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 when (val b = badge) {
                     is StatusLabel -> StatusBadge(b)
                     is String -> StatusBadge(b, badgeColor)
@@ -252,11 +216,11 @@ fun InfoCard(
                 }
             }
             lines.forEach { line ->
-                Text(line, color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             body?.invoke(this)
             if (actions != null) {
-                HorizontalDivider(color = OutlineSubtle, modifier = Modifier.padding(top = 4.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(top = 4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
@@ -274,17 +238,17 @@ fun HelperCard(text: String, title: String? = null) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Panel,
-        border = BorderStroke(1.dp, OutlineSubtle)
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier.padding(15.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (title != null) {
-                Text(title, color = TextPrimary, style = MaterialTheme.typography.titleSmall)
+                Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall)
             }
-            Text(text, color = TextMuted, style = MaterialTheme.typography.bodySmall)
+            Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -295,7 +259,7 @@ fun ShortcutTile(
     label: String,
     description: String,
     icon: ImageVector,
-    tint: Color = Champagne,
+    tint: Color = MaterialTheme.colorScheme.primary,
     tag: String? = null,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
@@ -306,8 +270,8 @@ fun ShortcutTile(
             if (tag != null) Modifier.testTag(tag) else Modifier
         ),
         shape = RoundedCornerShape(16.dp),
-        color = Panel,
-        border = BorderStroke(1.dp, OutlineSubtle)
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
@@ -318,8 +282,8 @@ fun ShortcutTile(
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(9.dp).size(22.dp))
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(label, color = TextPrimary, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                Text(description, color = TextMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2)
             }
         }
     }
@@ -374,7 +338,7 @@ fun FormDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy, onClick = {
+            Button(enabled = !busy, onClick = {
                 busy = true
                 error = null
                 scope.launch {
@@ -391,21 +355,21 @@ fun FormDialog(
                 }
             }) {
                 if (busy) {
-                    CircularProgressIndicator(modifier = Modifier.size(17.dp), strokeWidth = 2.dp, color = Champagne)
+                    CircularProgressIndicator(modifier = Modifier.size(17.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text("Menyimpan…", color = Champagne)
+                    Text("Menyimpan…")
                 } else {
-                    Text(confirmLabel, color = Champagne, fontWeight = FontWeight.SemiBold)
+                    Text(confirmLabel, fontWeight = FontWeight.SemiBold)
                 }
             }
         },
         dismissButton = {
-            TextButton(enabled = !busy, onClick = onDismiss) { Text("Batal", color = TextMuted) }
+            TextButton(enabled = !busy, onClick = onDismiss) { Text("Batal", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         },
         shape = RoundedCornerShape(22.dp),
-        containerColor = Panel,
-        titleContentColor = TextPrimary,
-        textContentColor = TextMuted
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
@@ -424,12 +388,12 @@ fun ConfirmDialog(
 
 @Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = Champagne,
-    focusedLabelColor = Champagne,
-    cursorColor = Champagne,
-    unfocusedBorderColor = OutlineSubtle,
-    focusedTrailingIconColor = Champagne,
-    unfocusedTrailingIconColor = TextMuted
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    focusedLabelColor = MaterialTheme.colorScheme.primary,
+    cursorColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    focusedTrailingIconColor = MaterialTheme.colorScheme.primary,
+    unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
 )
 
 /**
@@ -511,9 +475,9 @@ fun DateField(value: String, onChange: (String) -> Unit, label: String, optional
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { onChange(Input.date(Math.floorDiv(it, MILLIS_PER_DAY))) }
                     open = false
-                }) { Text("Pilih", color = Champagne, fontWeight = FontWeight.SemiBold) }
+                }) { Text("Pilih", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold) }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Batal", color = TextMuted) } }
+            dismissButton = { TextButton(onClick = { open = false }) { Text("Batal", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
         ) {
             DatePicker(state = state, showModeToggle = true)
         }
@@ -538,7 +502,7 @@ fun <T> Picker(label: String, options: List<T>, selected: T?, text: (T) -> Strin
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (options.isEmpty()) {
-                DropdownMenuItem(text = { Text("Belum ada pilihan", color = TextMuted) }, onClick = { expanded = false }, enabled = false)
+                DropdownMenuItem(text = { Text("Belum ada pilihan", color = MaterialTheme.colorScheme.onSurfaceVariant) }, onClick = { expanded = false }, enabled = false)
             }
             options.forEach { option ->
                 DropdownMenuItem(
@@ -556,15 +520,15 @@ fun DraftLine(text: String, onRemove: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = PanelElevated
+        color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text, color = TextPrimary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(text, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = onRemove) {
-                Icon(Icons.Rounded.Close, contentDescription = "Hapus $text", tint = TextMuted)
+                Icon(Icons.Rounded.Close, contentDescription = "Hapus $text", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -574,29 +538,24 @@ fun DraftLine(text: String, onRemove: () -> Unit) {
 @Composable
 fun InlineAction(text: String, icon: ImageVector = Icons.Rounded.Add, onClick: () -> Unit) {
     TextButton(onClick = onClick) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = Champagne)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(6.dp))
-        Text(text, color = Champagne, fontWeight = FontWeight.SemiBold)
+        Text(text, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
-fun FormNote(text: String, color: Color = TextMuted) {
+fun FormNote(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Text(text, color = color, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
 fun SectionTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    ScrollableTabRow(
-        selectedTabIndex = selected.coerceIn(titles.indices),
-        edgePadding = 12.dp,
-        containerColor = Ink,
-        contentColor = Champagne,
-        divider = { HorizontalDivider(color = OutlineSubtle) }
-    ) {
+    val current = selected.coerceIn(titles.indices)
+    val tabs: @Composable () -> Unit = {
         titles.forEachIndexed { index, title ->
             Tab(
-                selected = index == selected,
+                selected = index == current,
                 onClick = { onSelect(index) },
                 modifier = Modifier.testTag("tab_$title"),
                 text = {
@@ -604,12 +563,22 @@ fun SectionTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                         title,
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
-                        fontWeight = if (index == selected) FontWeight.SemiBold else FontWeight.Medium
+                        fontWeight = if (index == current) FontWeight.SemiBold else FontWeight.Medium
                     )
                 },
-                selectedContentColor = Champagne,
-                unselectedContentColor = TextMuted
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+    val divider: @Composable () -> Unit = { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) }
+    // Up to three tabs share the width so every target is large; longer rows scroll.
+    if (titles.size <= 3) {
+        TabRow(selectedTabIndex = current, containerColor = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.primary, divider = divider, tabs = tabs)
+    } else {
+        ScrollableTabRow(
+            selectedTabIndex = current, edgePadding = 12.dp, containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.primary, divider = divider, tabs = tabs
+        )
     }
 }

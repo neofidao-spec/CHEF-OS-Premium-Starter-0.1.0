@@ -15,8 +15,7 @@ import com.chefos.app.ui.Labels
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Negative
 
-private val units = listOf("kg", "g", "L", "ml", "pcs", "pack")
-private val categories = listOf("Meat & Poultry", "Seafood", "Vegetables", "Fruit", "Dairy", "Dry Goods", "Bakery", "Other")
+private val baseUnits = listOf("g", "ml", "pcs")
 
 @Composable
 fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier = Modifier) {
@@ -31,12 +30,9 @@ fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modi
     }
 
     ScreenList(modifier) {
-        item { Header("MASTER DATA", "Bahan baku", "${ingredients.size} bahan terdaftar • tersimpan di perangkat") }
-        item { InfoCard("Katalog bahan", listOf("${ingredients.size} bahan terdaftar", "${ingredients.map { it.category }.distinct().size} kategori bahan", "${ingredients.count { it.parLevelBaseUnits > 0 }} bahan memiliki par level"), badge = "KATALOG") }
+        item { Header("Bahan baku", "${ingredients.size} bahan terdaftar • tersimpan di perangkat") }
         item { Field(search, { search = it }, "Cari bahan baku") }
-        item { SectionTitle("HASIL BAHAN BAKU") }
-        item { Text("${filteredIngredients.size} bahan ditemukan", color = com.chefos.app.ui.theme.TextMuted) }
-        if (canEdit) item { PrimaryButton("+  Tambah bahan baku") { adding = true } }
+        if (canEdit) item { PrimaryButton("Tambah bahan baku") { adding = true } }
         if (filteredIngredients.isEmpty()) item {
             EmptyState(
                 if (ingredients.isEmpty()) "Belum ada bahan baku. Tambahkan bahan pertama untuk memulai."
@@ -49,7 +45,7 @@ fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modi
                 lines = listOf(
                     "${Labels.category(item.category)} • 1 ${item.purchaseUnit} = ${Input.quantity(item.baseUnitsPerPurchaseUnit)} ${item.baseUnit}",
                     (if (user.can(Permission.VIEW_FINANCE)) "${Input.rupiah(item.purchasePriceRupiah.toDouble())} / ${item.purchaseUnit} • " else "") +
-                        "par ${Input.quantity(item.parLevelBaseUnits)} ${item.baseUnit}"
+                        "stok minimum ${Input.quantity(item.parLevelBaseUnits)} ${item.baseUnit}"
                 ),
                 actions = if (!canEdit) null else {
                     {
@@ -64,14 +60,14 @@ fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modi
     if (adding) IngredientDialog(repo, null) { adding = false }
     editing?.let { IngredientDialog(repo, it) { editing = null } }
     deleting?.let { item ->
-        ConfirmDialog("Hapus bahan", "Hapus ${item.name}?", { deleting = null }) { repo.deleteIngredient(item.id) }
+        ConfirmDialog("Hapus bahan", "Hapus ${item.name}?", { deleting = null }, confirmLabel = "Hapus") { repo.deleteIngredient(item.id) }
     }
 }
 
 @Composable
 private fun IngredientDialog(repo: KitchenRepository, existing: IngredientEntity?, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
-    var category by remember { mutableStateOf(existing?.category ?: categories.first()) }
+    var category by remember { mutableStateOf(existing?.let { Labels.category(it.category) } ?: Labels.categories.first()) }
     var purchaseUnit by remember { mutableStateOf(existing?.purchaseUnit ?: "kg") }
     var baseUnit by remember { mutableStateOf(existing?.baseUnit ?: "g") }
     var price by remember { mutableStateOf(existing?.purchasePriceRupiah?.toString() ?: "") }
@@ -94,11 +90,21 @@ private fun IngredientDialog(repo: KitchenRepository, existing: IngredientEntity
         }
     ) {
         Field(name, { name = it }, "Nama bahan")
-        Picker("Kategori", categories, category, { Labels.category(it) }) { category = it }
-        Field(price, { price = it.filter(Char::isDigit) }, "Harga beli (Rp)", number = true)
-        Picker("Unit beli", units, purchaseUnit, { it }) { purchaseUnit = it }
-        Picker("Unit dasar", units, baseUnit, { it }) { baseUnit = it }
-        Field(conversion, { conversion = it }, "1 $purchaseUnit = ? $baseUnit", number = true)
-        Field(par, { par = it }, "Par level ($baseUnit)", number = true)
+        Picker("Kategori", Labels.categories, category, { it }) { category = it }
+        Picker("Dibeli per", Labels.units, purchaseUnit, { it }) {
+            purchaseUnit = it
+            // Never keep the previous unit's conversion: it would silently distort every cost.
+            conversion = Labels.defaultConversion(it, baseUnit) ?: ""
+        }
+        Field(price, { price = it.filter(Char::isDigit) }, "Harga beli per $purchaseUnit (Rp)", number = true)
+        Picker("Ditakar di resep dalam", baseUnits, baseUnit, { it }) {
+            baseUnit = it
+            conversion = Labels.defaultConversion(purchaseUnit, it) ?: ""
+        }
+        val standard = Labels.defaultConversion(purchaseUnit, baseUnit)
+        if (standard == null || Input.decimal(conversion) != Input.decimal(standard)) {
+            Field(conversion, { conversion = it }, "1 $purchaseUnit berisi berapa $baseUnit?", number = true)
+        }
+        Field(par, { par = it }, "Stok minimum ($baseUnit)", number = true, hint = "Diingatkan kalau stok di bawah angka ini")
     }
 }

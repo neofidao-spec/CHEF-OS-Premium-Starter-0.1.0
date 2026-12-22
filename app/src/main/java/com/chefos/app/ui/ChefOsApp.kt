@@ -1,5 +1,6 @@
 package com.chefos.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -31,13 +32,18 @@ fun ChefOsApp(
     var taskTab by rememberSaveable { mutableStateOf(0) }
     var reportTab by rememberSaveable { mutableStateOf(0) }
 
+    // Bottom bar and shortcuts go through one place, so the saved route never goes stale.
+    val go: (String) -> Unit = { selected = it; onOpen(it) }
+
+    BackHandler(enabled = selected != "Overview") { go("Overview") }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { ChefBottomBar(selected = selected, onSelect = { selected = it }) }
+        bottomBar = { ChefBottomBar(selected = selected, onSelect = go) }
     ) { padding ->
         Column(Modifier.padding(padding)) {
             when (selected) {
-                "Overview" -> DashboardScreen(repo, auth, user, onLogout, onOpen)
+                "Overview" -> DashboardScreen(repo, auth, user, onLogout, go, onTeam = { taskTab = 4; go("Tasks") })
                 "Recipes" -> RecipesScreen(repo, user)
                 "Inventory" -> {
                     SectionTabs(listOf("Bahan", "Stok", "Pembelian"), inventoryTab) { inventoryTab = it }
@@ -48,7 +54,7 @@ fun ChefOsApp(
                     }
                 }
                 "Tasks" -> {
-                    SectionTabs(listOf("Tugas", "Produksi", "Safety", "Waste", "Tim"), taskTab) { taskTab = it }
+                    SectionTabs(listOf("Tugas", "Produksi", "Keamanan", "Terbuang", "Tim"), taskTab) { taskTab = it }
                     when (taskTab) {
                         0 -> TaskListScreen(repo)
                         1 -> ProductionScreen(repo, user)

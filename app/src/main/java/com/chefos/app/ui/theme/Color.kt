@@ -1,24 +1,21 @@
 package com.chefos.app.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
-// Core surfaces
-val Ink = Color(0xFF101316)
-val Panel = Color(0xFF191F22)
-val PanelElevated = Color(0xFF232B2F)
-val OutlineSubtle = Color(0xFF303A3E)
-
-// Brand accents
-val Champagne = Color(0xFFD6B779)
-val ChampagneSoft = Color(0xFFE8D5A9)
-
-// Text hierarchy (TextMuted keeps at least 7:1 contrast on Panel)
-val TextPrimary = Color(0xFFF4F1E9)
-val TextMuted = Color(0xFFA9B1AD)
-
-// Semantic states
-val Positive = Color(0xFF8FC5A2)
-val Warning = Color(0xFFE7B96F)
-val Negative = Color(0xFFE58D83)
-val Info = Color(0xFF8FB4D8)
-val Neutral = Color(0xFFB9C0BC)
+/**
+ * Status colours, one value per theme so text stays readable on light and dark surfaces.
+ * Everything else comes from MaterialTheme.colorScheme.
+ */
+val Positive: Color
+    @Composable @ReadOnlyComposable get() = if (isSystemInDarkTheme()) Color(0xFF93CBA6) else Color(0xFF2E6B45)
+val Warning: Color
+    @Composable @ReadOnlyComposable get() = if (isSystemInDarkTheme()) Color(0xFFE9BE77) else Color(0xFF855600)
+val Negative: Color
+    @Composable @ReadOnlyComposable get() = if (isSystemInDarkTheme()) Color(0xFFF2A59D) else Color(0xFFA8322B)
+val Info: Color
+    @Composable @ReadOnlyComposable get() = if (isSystemInDarkTheme()) Color(0xFF9CC0E2) else Color(0xFF2C5F8A)
+val Neutral: Color
+    @Composable @ReadOnlyComposable get() = if (isSystemInDarkTheme()) Color(0xFFB9C2BD) else Color(0xFF55605A)

@@ -1,5 +1,6 @@
 package com.chefos.app.ui.screens
 
+import androidx.compose.material3.MaterialTheme
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,7 +17,6 @@ import com.chefos.app.domain.auth.Permission
 import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
 import com.chefos.app.ui.components.*
-import com.chefos.app.ui.theme.Champagne
 import com.chefos.app.ui.theme.Warning
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -87,44 +87,42 @@ fun ReportsScreen(
     val expiring = Summaries.expiring(batches, repo.today())
 
     ScreenList(modifier) {
-        item { Header("REPORTS", "Laporan", "Periode 30 hari terakhir • data aktual di perangkat ini") }
+        item { Header("Laporan", "Periode 30 hari terakhir • data aktual di perangkat ini") }
         if (finance) item {
             InfoCard(
                 "Ringkasan",
                 listOf(
                     "Nilai stok saat ini: ${Input.rupiah(Summaries.stockValue(batches))}",
                     "Biaya produksi 30 hari: ${Input.rupiah(productions.filter { it.atEpochMillis >= since }.sumOf { it.totalCost })}",
-                    "Biaya waste 30 hari: ${Input.rupiah(waste.filter { it.status == WasteStatus.APPROVED && it.atEpochMillis >= since }.sumOf { it.cost })}"
+                    "Bahan terbuang 30 hari: ${Input.rupiah(waste.filter { it.status == WasteStatus.APPROVED && it.atEpochMillis >= since }.sumOf { it.cost })}"
                 )
             )
         }
-        item { SectionTitle("PRIORITAS OPERASIONAL") }
-        item { InfoCard("Tindakan yang perlu ditinjau", listOf("${low.size} bahan berada di bawah par level", "${expiring.size} batch perlu pemeriksaan kedaluwarsa", "${audit.size} aktivitas audit terbaru tersedia"), badge = if (low.isEmpty() && expiring.isEmpty()) "TERKENDALI" else "TINJAU") }
-        item { SectionTitle("PERLU DIBELI (DI BAWAH PAR)") }
-        if (low.isEmpty()) item { EmptyState("Semua bahan memenuhi par level.") }
+        item { SectionTitle("Perlu dibeli") }
+        if (low.isEmpty()) item { EmptyState("Semua stok di atas batas minimum.") }
         items(low, key = { "low${it.first.id}" }) { (item, shortfall) ->
-            InfoCard(item.name, listOf("Kurang ${Input.quantity(shortfall)} ${item.baseUnit}"), badge = "PAR", badgeColor = Warning)
+            InfoCard(item.name, listOf("Kurang ${Input.quantity(shortfall)} ${item.baseUnit}"), badge = "Kurang", badgeColor = Warning)
         }
-        item { SectionTitle("KEDALUWARSA ≤ 7 HARI") }
-        if (expiring.isEmpty()) item { EmptyState("Tidak ada batch yang mendekati kedaluwarsa.") }
+        item { SectionTitle("Kedaluwarsa ≤ 7 hari") }
+        if (expiring.isEmpty()) item { EmptyState("Tidak ada bahan yang mendekati kedaluwarsa.") }
         items(expiring, key = { "exp${it.id}" }) { batch ->
             val item = ingredients.firstOrNull { it.id == batch.ingredientId }
             InfoCard(
                 item?.name ?: "",
-                listOf("${Input.quantity(batch.quantityRemaining)} ${item?.baseUnit} • exp ${batch.expiryEpochDay?.let(Input::date)}"),
-                badge = if ((batch.expiryEpochDay ?: 0) < repo.today()) "KEDALUWARSA" else "SEGERA",
+                listOf("${Input.quantity(batch.quantityRemaining)} ${item?.baseUnit} • kedaluwarsa ${batch.expiryEpochDay?.let(Input::displayDate)}"),
+                badge = if ((batch.expiryEpochDay ?: 0) < repo.today()) "Kedaluwarsa" else "Segera",
                 badgeColor = Warning
             )
         }
         if (finance) {
-            item { SectionTitle("DATA") }
-            item { PrimaryButton("Ekspor pergerakan stok (CSV)") { saveCsv.launch("chef-os-stok.csv") } }
+            item { SectionTitle("Data") }
+            item { SecondaryButton("Ekspor riwayat stok ke Excel (CSV)") { saveCsv.launch("chef-os-stok.csv") } }
             if (user.can(Permission.BACKUP_RESTORE)) {
-                item { PrimaryButton("Backup terenkripsi") { showExportPassword = true } }
-                item { PrimaryButton("Pulihkan dari backup") { openBackup.launch(arrayOf("*/*")) } }
+                item { SecondaryButton("Cadangkan data") { showExportPassword = true } }
+                item { SecondaryButton("Pulihkan data cadangan") { openBackup.launch(arrayOf("*/*")) } }
             }
-            status?.let { message -> item { Text(message, color = Champagne) } }
-            item { SectionTitle("AUDIT TRAIL") }
+            status?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.primary) } }
+            item { SectionTitle("Riwayat aktivitas") }
             if (audit.isEmpty()) item { EmptyState("Belum ada aktivitas.") }
             items(audit, key = { "a${it.id}" }) {
                 InfoCard(it.action, listOf(it.detail, "${formatTime(it.atEpochMillis)} • ${it.actor}"))
@@ -134,7 +132,7 @@ fun ReportsScreen(
 
     if (showExportPassword) {
         FormDialog(
-            title = "Buat backup terenkripsi",
+            title = "Cadangkan data",
             onDismiss = { showExportPassword = false; exportPassword = ""; exportPasswordConfirm = "" },
             confirmLabel = "Lanjutkan",
             onSubmit = {
@@ -157,7 +155,7 @@ fun ReportsScreen(
 
     restoreFrom?.let { uri ->
         FormDialog(
-            title = "Pulihkan backup",
+            title = "Pulihkan data",
             onDismiss = { restoreFrom = null; restorePassword = "" },
             confirmLabel = "Pulihkan",
             onSubmit = {
@@ -184,7 +182,7 @@ fun ReportsScreen(
                 if (accountsReplaced) onLogout()
             }
         ) {
-            Text("Data perangkat akan diganti. Backup lama tanpa enkripsi juga dapat dipulihkan.")
+            Text("PERHATIAN: semua data di HP ini akan diganti dengan isi file cadangan.")
             OutlinedTextField(value = restorePassword, onValueChange = { restorePassword = it },
                 label = { Text("Kata sandi backup (jika terenkripsi)") }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())

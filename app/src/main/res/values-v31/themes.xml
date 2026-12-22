@@ -2,14 +2,15 @@
 <resources>
     <!-- Android 12+ system splash: brand background and the app mark, no default white screen. -->
     <style name="Theme.ChefOS" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/chef_ink</item>
-        <item name="android:colorBackground">@color/chef_ink</item>
-        <item name="android:colorAccent">@color/chef_champagne</item>
+        <item name="android:windowBackground">@color/chef_background</item>
+        <item name="android:colorBackground">@color/chef_background</item>
+        <item name="android:colorAccent">@color/chef_primary</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:windowSplashScreenBackground">@color/chef_ink</item>
+        <item name="android:windowLightStatusBar">@bool/chef_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/chef_light_bars</item>
+        <item name="android:windowSplashScreenBackground">@color/chef_background</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/chef_icon_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>
 </resources>

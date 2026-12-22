@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="chef_background">#FF141917</color>
+    <color name="chef_primary">#FF8FD0B0</color>
+    <color name="chef_icon_background">#FF101316</color>
+    <bool name="chef_light_bars">false</bool>
+</resources>

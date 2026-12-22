@@ -15,7 +15,7 @@ import com.chefos.app.ui.theme.Positive
 import com.chefos.app.ui.theme.Warning
 
 private val reasons = listOf(
-    "Kedaluwarsa", "Rusak", "Salah masak", "Trim berlebih", "Sisa produksi", "Tumpah atau jatuh", "Lainnya"
+    "Kedaluwarsa", "Rusak", "Salah masak", "Potongan berlebih", "Sisa produksi", "Tumpah atau jatuh", "Lainnya"
 )
 
 @Composable
@@ -31,14 +31,12 @@ fun WasteScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
         item {
             val total = waste.filter { it.status == WasteStatus.APPROVED }.sumOf { it.cost }
             Header(
-                "LOSS", "Waste",
+                "Bahan terbuang",
                 if (finance) "Total disetujui ${Input.rupiah(total)}" else "Pengajuan menunggu persetujuan Chef atau Admin"
             )
         }
-        item { InfoCard("Ikhtisar waste", listOf("${waste.count { it.status == WasteStatus.PENDING }} menunggu persetujuan", "${waste.count { it.status == WasteStatus.APPROVED }} disetujui", "${waste.count { it.status == WasteStatus.REJECTED }} ditolak"), badge = "WASTE CONTROL") }
-        item { PrimaryButton("+  Catat waste", enabled = ingredients.isNotEmpty()) { adding = true } }
-        item { SectionTitle("RIWAYAT WASTE") }
-        if (waste.isEmpty()) item { EmptyState("Belum ada waste tercatat.") }
+        item { PrimaryButton("Catat bahan terbuang", enabled = ingredients.isNotEmpty()) { adding = true } }
+        if (waste.isEmpty()) item { EmptyState("Belum ada bahan terbuang.") }
         items(waste, key = { it.id }) { entry ->
             InfoCard(
                 title = "${entry.ingredientName} • ${Input.quantity(entry.quantity)} ${entry.unit}",
@@ -48,9 +46,9 @@ fun WasteScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
                     entry.decidedBy?.let { "Diputuskan oleh $it" }
                 ),
                 badge = when (entry.status) {
-                    WasteStatus.PENDING -> "MENUNGGU"
-                    WasteStatus.REJECTED -> "DITOLAK"
-                    else -> "DISETUJUI"
+                    WasteStatus.PENDING -> "Menunggu"
+                    WasteStatus.REJECTED -> "Ditolak"
+                    else -> "Disetujui"
                 },
                 badgeColor = when (entry.status) {
                     WasteStatus.PENDING -> Warning
@@ -72,7 +70,7 @@ fun WasteScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
         var quantity by remember { mutableStateOf("") }
         var reason by remember { mutableStateOf(reasons.first()) }
         var note by remember { mutableStateOf("") }
-        FormDialog("Catat waste", { adding = false }, {
+        FormDialog("Catat bahan terbuang", { adding = false }, {
             repo.recordWaste(
                 requireNotNull(item) { "Pilih bahan." }.id, Input.positive(quantity, "Jumlah"),
                 if (note.isBlank()) reason else "$reason: ${note.trim()}"
@@ -87,9 +85,10 @@ fun WasteScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
     }
     deciding?.let { (entry, approve) ->
         ConfirmDialog(
-            if (approve) "Setujui waste" else "Tolak waste",
+            if (approve) "Setujui" else "Tolak",
             "${entry.ingredientName}: ${Input.quantity(entry.quantity)} ${entry.unit} dari ${entry.actor}",
-            { deciding = null }
+            { deciding = null },
+            confirmLabel = if (approve) "Setujui" else "Tolak"
         ) { repo.decideWaste(entry.id, approve) }
     }
 }

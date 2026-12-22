@@ -14,10 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.chefos.app.ui.theme.OutlineSubtle
-import com.chefos.app.ui.theme.Panel
-import com.chefos.app.ui.theme.TextMuted
-import com.chefos.app.ui.theme.TextPrimary
 
 /**
  * A metric that reports a fact. There is no green/good colour by default: a number such as
@@ -35,22 +31,22 @@ fun MetricCard(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        color = Panel,
-        border = BorderStroke(1.dp, OutlineSubtle)
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 15.dp, vertical = 15.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(label, color = TextMuted, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, maxLines = 2)
             Text(
                 value,
-                color = accent ?: TextPrimary,
+                color = accent ?: MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1
             )
-            Text(note, color = TextMuted, style = MaterialTheme.typography.labelSmall, maxLines = 2)
+            Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 2)
         }
     }
 }
