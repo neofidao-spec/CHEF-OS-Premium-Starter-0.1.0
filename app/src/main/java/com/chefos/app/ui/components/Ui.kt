@@ -188,8 +188,8 @@ fun InfoCard(
     badge: Any? = null,
     badgeColor: Color = MaterialTheme.colorScheme.primary,
     body: (@Composable ColumnScope.() -> Unit)? = null,
-    actions: (@Composable RowScope.() -> Unit)? = null,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth().then(
