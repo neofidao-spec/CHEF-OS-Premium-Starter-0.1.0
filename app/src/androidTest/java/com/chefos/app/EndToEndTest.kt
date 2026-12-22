@@ -3,6 +3,7 @@ package com.chefos.app
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -80,6 +81,19 @@ class EndToEndTest {
         waitFor("Tersedia 1.000 g")
 
         nav("Recipes")
+        // Create a missing ingredient from inside the recipe, see the live cost, then discard.
+        tap("Buat resep")
+        tap("Pilih bahan")
+        tap("Bahan baru")
+        type("Nama bahan", "Garam")
+        type("Harga beli per kg (Rp)", "10000")
+        tap("Simpan")
+        tap("Pakai (1)")
+        compose.onNodeWithText("Jumlah (g)").performScrollTo().performTextInput("100")
+        waitFor("Modal per porsi")
+        compose.onNodeWithContentDescription("Tutup").performClick()
+        tap("Buang")
+
         tap("Buat resep")
         type("Nama resep", "Ayam goreng")
         stage = "choosing the ingredient"
