@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.sp
 import com.chefos.app.data.AuthRepository
 import com.chefos.app.data.KitchenRepository
 import com.chefos.app.data.UserEntity
-import com.chefos.app.domain.auth.Role
 import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.*
@@ -89,21 +88,22 @@ fun AuthScreen(repo: KitchenRepository, auth: AuthRepository, onSignedIn: (UserS
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (users.isEmpty()) {
-                    Text("Akun admin pertama", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge)
-                    Text("Catat PIN ini. PIN admin yang hilang tidak bisa dipulihkan.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text("Siapkan akun pemilik", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge)
+                    Text("Hanya sekali, oleh pemilik atau kepala dapur. Akun ini menjadi Admin; staf tidak mendaftar di sini. Catat PIN-nya karena tidak bisa dipulihkan.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     Field(name, { name = it }, "Nama")
                     Field(pin, { pin = it }, "PIN (6–8 digit)", secret = true)
                     Field(repeat, { repeat = it }, "Ulangi PIN", secret = true)
-                    PrimaryButton("Buat akun admin", enabled = !busy, icon = null) {
+                    PrimaryButton("Buat akun pemilik", enabled = !busy, icon = null) {
                         if (pin != repeat) error = "PIN tidak sama." else submit { auth.createFirstAdmin(name, pin) }
                     }
                 } else {
                     Text("Selamat datang", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge)
-                    Picker("Pengguna", active, account, { "${it.name} (${Role.valueOf(it.role).label})" }) { selected = it }
+                    Picker("Pengguna", active, account, { it.name }) { selected = it }
                     Field(pin, { pin = it }, "PIN", secret = true)
                     PrimaryButton("Masuk", enabled = !busy && account != null, icon = null) {
                         account?.let { user -> submit { auth.login(user.id, pin) } }
                     }
+                    FormNote("Belum punya akun atau lupa PIN? Minta Admin dapur.")
                 }
                 error?.let { Text(it, color = Negative, fontSize = 12.sp) }
             }

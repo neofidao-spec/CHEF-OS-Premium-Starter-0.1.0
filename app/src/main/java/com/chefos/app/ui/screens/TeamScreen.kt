@@ -73,6 +73,13 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
         FormDialog("Pengguna baru", { addingUser = false }, { auth.createUser(name, role, pin) }) {
             Field(name, { name = it }, "Nama")
             Picker("Peran", Role.entries, role, { it.label }) { role = it }
+            FormNote(
+                when (role) {
+                    Role.STAFF -> "Staf: pekerjaan harian dapur, tanpa data keuangan."
+                    Role.CHEF -> "Chef: resep, bahan, pembelian, stok, dan keuangan."
+                    Role.ADMIN -> "Admin: akses penuh, termasuk mengelola akun dan backup. Beri hanya ke orang tepercaya."
+                }
+            )
             Field(pin, { pin = it }, "PIN (6–8 digit)", secret = true)
         }
     }
