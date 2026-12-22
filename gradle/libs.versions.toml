@@ -9,7 +9,8 @@ composeBom = "2025.06.00"
 materialIconsExtended = "1.7.8"
 navigationCompose = "2.9.0"
 room = "2.7.2"
-sqlite = "2.4.0"
+sqlite = "2.7.0"
+sqlcipher = "4.22.0"
 robolectric = "4.14.1"
 testCore = "1.6.1"
 
@@ -30,6 +31,8 @@ androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "sqlite" }
+androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "sqlite" }
+sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipher" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "testCore" }
 androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
