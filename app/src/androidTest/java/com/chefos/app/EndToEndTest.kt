@@ -55,13 +55,22 @@ class EndToEndTest {
 
     private fun save() {
         stage = "saving form"
-        tap("Simpan")
+        compose.waitUntil(30_000) {
+            compose.onAllNodes(hasText("Simpan resep", substring = false)).fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodes(hasText("Simpan", substring = false)).fetchSemanticsNodes().isNotEmpty()
+        }
+        val recipeSave = compose.onAllNodes(hasText("Simpan resep", substring = false))
+        if (recipeSave.fetchSemanticsNodes().isNotEmpty()) {
+            recipeSave.onFirst().performClick()
+        } else {
+            compose.onNodeWithText("Simpan", substring = false).performClick()
+        }
         stage = "waiting for form to close after save"
         compose.waitUntil(30_000) {
-            compose.onAllNodes(hasText("Simpan")).fetchSemanticsNodes().isEmpty()
+            compose.onAllNodes(hasText("Simpan resep", substring = false)).fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodes(hasText("Simpan", substring = false)).fetchSemanticsNodes().isEmpty()
         }
     }
-
     @Test fun ingredientToProduction() {
         type("Nama", "Fany")
         type("PIN (6–8 digit)", "123456")
