@@ -15,13 +15,22 @@ import com.chefos.app.domain.reports.Forecast
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Negative
 import com.chefos.app.ui.theme.Positive
+import com.chefos.app.ui.theme.Warning
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val timeFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+private val timeFormat = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", java.util.Locale("id", "ID"))
+
+private data class SafetyPreset(val name: String, val min: String, val max: String)
+
+private val safetyPresets = listOf(
+    SafetyPreset("Suhu chiller (°C)", "0", "5"),
+    SafetyPreset("Suhu freezer (°C)", "-30", "-18"),
+    SafetyPreset("Suhu makanan panas (°C)", "60", "100")
+)
 
 fun formatTime(epochMillis: Long): String =
     Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).format(timeFormat)
@@ -40,15 +49,16 @@ fun TaskListScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
         if (tasks.isEmpty()) item { EmptyState("Belum ada tugas.") }
         items(tasks, key = { it.id }) { task ->
             val done = task.completedAtEpochMillis != null
+            val late = (task.dueEpochDay ?: Long.MAX_VALUE) < repo.today()
             InfoCard(
                 title = task.title,
                 lines = listOfNotNull(
                     listOf(task.station, task.assignee).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { null },
-                    task.dueEpochDay?.let { "Tenggat ${Input.date(it)}" },
+                    task.dueEpochDay?.let { "Tenggat ${Input.displayDate(it)}" },
                     task.completedAtEpochMillis?.let { "Selesai ${formatTime(it)} oleh ${task.completedBy}" }
                 ),
-                badge = if (done) "SELESAI" else if ((task.dueEpochDay ?: Long.MAX_VALUE) < repo.today()) "TERLAMBAT" else "TERBUKA",
-                badgeColor = if (done) Positive else Negative
+                badge = if (done) "Selesai" else if (late) "Terlambat" else "Belum",
+                badgeColor = if (done) Positive else if (late) Negative else Warning
             ) {
                 TextButton(onClick = {
                     scope.launch {
@@ -73,7 +83,7 @@ fun TaskListScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
         var due by remember { mutableStateOf(Input.date(repo.today())) }
         FormDialog("Tugas baru", { adding = false }, { repo.addTask(title, station, assignee, Input.epochDay(due)) }) {
             Field(title, { title = it }, "Judul tugas")
-            Field(station, { station = it }, "Station")
+            Field(station, { station = it }, "Bagian dapur (mis. Hot Kitchen)")
             Field(assignee, { assignee = it }, "Penanggung jawab")
             DateField(due, { due = it }, "Tenggat (opsional)")
         }
@@ -91,7 +101,7 @@ fun ProductionScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
     val forecast = Forecast.portions(sales.map { DailySale(it.recipeId, it.epochDay, it.portions) }, repo.today())
 
     ScreenList(modifier) {
-        item { Header("Produksi", "Stok dipotong berdasarkan kedaluwarsa paling cepat (FEFO/FIFO)") }
+        item { Header("Produksi", "Catat masakan yang dibuat; stok bahan berkurang otomatis") }
         item { PrimaryButton("Catat produksi", enabled = recipes.isNotEmpty()) { producing = true } }
         if (forecast.isNotEmpty()) item {
             InfoCard(
@@ -128,7 +138,7 @@ fun ProductionScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
             val chosen = recipe
             val amount = Input.decimal(portions)
             if (chosen != null && amount != null && amount > 0) {
-                SectionTitle("Lembar prep")
+                SectionTitle("Bahan yang disiapkan")
                 items.filter { it.recipeId == chosen.id }.forEach { line ->
                     val item = ingredients.firstOrNull { it.id == line.ingredientId }
                     val needed = RecipeCosting.required(line.quantityBaseUnits, line.yieldPercent, chosen.portions, amount)
@@ -145,18 +155,18 @@ fun FoodSafetyScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     var adding by remember { mutableStateOf(false) }
 
     ScreenList(modifier) {
-        item { Header("Pemeriksaan", "${logs.count { !it.passed }} hasil di luar batas") }
+        item { Header("Pemeriksaan", "${logs.count { !it.passed }} hasil tidak aman") }
         item { PrimaryButton("Catat pemeriksaan") { adding = true } }
         if (logs.isEmpty()) item { EmptyState("Belum ada catatan suhu atau kebersihan.") }
         items(logs, key = { it.id }) {
             InfoCard(
                 title = "${it.station} • ${it.checkName}",
                 lines = listOfNotNull(
-                    "Hasil ${Input.quantity(it.value)} (batas ${Input.quantity(it.minValue)} s/d ${Input.quantity(it.maxValue)})",
+                    "Hasil ${Input.quantity(it.value)} (aman ${Input.quantity(it.minValue)} sampai ${Input.quantity(it.maxValue)})",
                     it.correctiveAction.ifBlank { null }?.let { action -> "Koreksi: $action" },
                     "${formatTime(it.atEpochMillis)} • ${it.actor}"
                 ),
-                badge = if (it.passed) "LOLOS" else "GAGAL",
+                badge = if (it.passed) "Aman" else "Tidak aman",
                 badgeColor = if (it.passed) Positive else Negative
             )
         }
@@ -178,13 +188,18 @@ fun FoodSafetyScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
                 corrective
             )
         }) {
-            Field(station, { station = it }, "Station")
-            Field(check, { check = it }, "Jenis pemeriksaan")
+            Field(station, { station = it }, "Alat atau area (mis. Chiller 1)")
+            Picker("Contoh pemeriksaan", safetyPresets, safetyPresets.firstOrNull { it.name == check }, { it.name }) {
+                check = it.name
+                min = it.min
+                max = it.max
+            }
+            Field(check, { check = it }, "Yang diperiksa")
             // Text keyboard so that negative freezer temperatures can be typed.
-            Field(value, { value = it }, "Hasil")
-            Field(min, { min = it }, "Batas minimum")
-            Field(max, { max = it }, "Batas maksimum")
-            Field(corrective, { corrective = it }, "Tindakan koreksi (wajib jika gagal)")
+            Field(value, { value = it }, "Hasil ukur")
+            Field(min, { min = it }, "Aman mulai dari")
+            Field(max, { max = it }, "Aman sampai")
+            Field(corrective, { corrective = it }, "Tindakan (wajib jika tidak aman)")
         }
     }
 }

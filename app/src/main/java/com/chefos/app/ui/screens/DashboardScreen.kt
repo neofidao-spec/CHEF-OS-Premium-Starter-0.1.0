@@ -33,7 +33,8 @@ fun DashboardScreen(
     user: UserSession,
     onLogout: () -> Unit,
     onOpen: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onTeam: () -> Unit = {}
 ) {
     val ingredients = rememberList(repo) { repo.ingredients.observeAll() }
     val recipes = rememberList(repo) { repo.kitchen.observeRecipes() }
@@ -66,6 +67,7 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (user.can(Permission.MANAGE_USERS)) TextButton(onClick = onTeam) { Text("Kelola tim") }
                     TextButton(onClick = { changingPin = true }) { Text("Ganti PIN") }
                     TextButton(onClick = onLogout) { Text("Keluar") }
                 }
@@ -89,7 +91,7 @@ fun DashboardScreen(
                 title = "Tugas hari ini",
                 lines = listOf(
                     if (openTasks == 0) "Semua tugas sudah selesai" else "$openTasks tugas belum selesai",
-                    if (pendingWaste == 0) "Tidak ada waste menunggu persetujuan" else "$pendingWaste waste menunggu persetujuan"
+                    if (pendingWaste == 0) "Tidak ada bahan terbuang menunggu persetujuan" else "$pendingWaste laporan terbuang menunggu persetujuan"
                 ),
                 badge = if (taskAlert) "Kerjakan" else "Aman",
                 badgeColor = if (taskAlert) Warning else Positive,

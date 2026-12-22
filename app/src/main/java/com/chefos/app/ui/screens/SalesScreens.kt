@@ -22,13 +22,13 @@ fun SalesScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     var deleting by remember { mutableStateOf<SaleEntity?>(null) }
 
     ScreenList(modifier) {
-        item { Header("Penjualan", "Penjualan tidak memotong stok; stok berkurang lewat produksi") }
+        item { Header("Penjualan", "Untuk hitung pendapatan. Stok berkurang lewat menu Produksi") }
         item { PrimaryButton("Catat penjualan", enabled = recipes.isNotEmpty()) { adding = true } }
         if (sales.isEmpty()) item { EmptyState("Belum ada penjualan.") }
         items(sales.take(60), key = { it.id }) { sale ->
             InfoCard(
                 "${sale.recipeName} • ${Input.quantity(sale.portions)} porsi",
-                listOf("${Input.date(sale.epochDay)} • ${Input.rupiah(sale.portions * sale.pricePerPortionRupiah)} • ${sale.actor}")
+                listOf("${Input.displayDate(sale.epochDay)} • ${Input.rupiah(sale.portions * sale.pricePerPortionRupiah)} • ${sale.actor}")
             ) { TextButton(onClick = { deleting = sale }) { Text("Hapus", color = Negative) } }
         }
     }
@@ -55,7 +55,7 @@ fun SalesScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
         }
     }
     deleting?.let { sale ->
-        ConfirmDialog("Hapus penjualan", "${sale.recipeName}, ${Input.date(sale.epochDay)}", { deleting = null }) {
+        ConfirmDialog("Hapus penjualan", "${sale.recipeName}, ${Input.displayDate(sale.epochDay)}", { deleting = null }, confirmLabel = "Hapus") {
             repo.deleteSale(sale)
         }
     }
@@ -87,14 +87,14 @@ fun PerformanceScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     fun percent(value: Double?) = value?.let { "${Input.quantity(it)}%" } ?: "—"
 
     ScreenList(modifier) {
-        item { Header("Kinerja", "30 hari terakhir • sejak ${Input.date(fromDay)}") }
+        item { Header("Kinerja", "30 hari terakhir • sejak ${Input.displayDate(fromDay)}") }
         item {
             InfoCard(
                 "Food cost",
                 listOf(
                     "Food cost aktual: ${percent(result.actualFoodCostPercent)} (${Input.rupiah(result.actualCost)})",
-                    "Food cost teoretis: ${percent(result.theoreticalFoodCostPercent)} (${Input.rupiah(result.theoreticalCost)})",
-                    "Selisih aktual − teoretis: ${Input.rupiah(result.variance)}"
+                    "Food cost seharusnya: ${percent(result.theoreticalFoodCostPercent)} (${Input.rupiah(result.theoreticalCost)})",
+                    "Selisih (aktual − seharusnya): ${Input.rupiah(result.variance)}"
                 )
             )
         }
@@ -105,10 +105,11 @@ fun PerformanceScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
                     "Pendapatan: ${Input.rupiah(result.revenue)}",
                     "Tenaga kerja: ${percent(result.labourPercent)} (${Input.rupiah(result.labourCost)})",
                     "Setelah bahan dan tenaga kerja: ${Input.rupiah(result.margin)}",
-                    "Selisih invoice terhadap PO: ${Input.rupiah(invoiceVariance)}"
+                    "Selisih harga nota vs pesanan: ${Input.rupiah(invoiceVariance)}"
                 )
             )
         }
+        item { FormNote("Food cost = biaya bahan dibanding penjualan. \"Seharusnya\" dihitung dari resep.") }
         item { SectionTitle("Pemakaian bahan") }
         if (usage.isEmpty()) item { EmptyState("Belum ada pemakaian atau penjualan pada periode ini.") }
         items(usage, key = { "use${it.ingredientId}" }) {
@@ -116,7 +117,7 @@ fun PerformanceScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
             InfoCard(
                 item?.name ?: "Bahan",
                 listOf(
-                    "Teoretis ${Input.quantity(it.theoretical)} • aktual ${Input.quantity(it.actual)} ${item?.baseUnit ?: ""}",
+                    "Seharusnya ${Input.quantity(it.theoretical)} • aktual ${Input.quantity(it.actual)} ${item?.baseUnit ?: ""}",
                     "Biaya aktual ${Input.rupiah(it.actualCost)}"
                 )
             )

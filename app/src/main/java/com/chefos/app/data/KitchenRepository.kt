@@ -237,7 +237,7 @@ class KitchenRepository(
         authorize(Permission.PURCHASE)
         require(supplier.name.isNotBlank()) { "Nama supplier wajib diisi." }
         kitchen.updateSupplier(supplier.copy(name = supplier.name.trim(), phone = supplier.phone.trim()))
-        audit("Ubahu supplier", supplier.name.trim())
+        audit("Ubah supplier", supplier.name.trim())
     }
 
     suspend fun deleteSupplier(supplier: SupplierEntity) = db.withTransaction {

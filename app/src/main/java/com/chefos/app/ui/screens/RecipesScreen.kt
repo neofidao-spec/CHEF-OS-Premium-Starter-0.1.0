@@ -27,7 +27,7 @@ fun RecipesScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier
     ScreenList(modifier) {
         item { Header("Resep", "Biaya teoretis memakai harga bahan terbaru") }
         if (canEdit) item { PrimaryButton("Buat resep") { adding = true } }
-        if (recipes.isEmpty()) item { EmptyState("Belum ada resep standar.") }
+        if (recipes.isEmpty()) item { EmptyState("Belum ada resep. Tekan Buat resep untuk memulai.") }
         items(recipes, key = { it.id }) { recipe ->
             val cost = Summaries.recipeCost(recipe, items, byId)
             val details = buildList {
@@ -41,7 +41,7 @@ fun RecipesScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier
                 }
                 items.filter { it.recipeId == recipe.id }.forEach { line ->
                     val item = byId[line.ingredientId] ?: return@forEach
-                    add("• ${item.name}: ${Input.quantity(line.quantityBaseUnits)} ${item.baseUnit} (yield ${Input.quantity(line.yieldPercent)}%)")
+                    add("• ${item.name}: ${Input.quantity(line.quantityBaseUnits)} ${item.baseUnit} ${if (line.yieldPercent < 100) " (terpakai ${Input.quantity(line.yieldPercent)}%)" else ""}")
                 }
             }
             InfoCard(
@@ -61,6 +61,6 @@ fun RecipesScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier
         RecipeEditor(repo, recipe, items.filter { it.recipeId == recipe.id }, ingredients, finance) { editing = null }
     }
     deleting?.let { recipe ->
-        ConfirmDialog("Hapus resep", "Hapus ${recipe.name}?", { deleting = null }) { repo.deleteRecipe(recipe.id) }
+        ConfirmDialog("Hapus resep", "Hapus ${recipe.name}?", { deleting = null }, confirmLabel = "Hapus") { repo.deleteRecipe(recipe.id) }
     }
 }

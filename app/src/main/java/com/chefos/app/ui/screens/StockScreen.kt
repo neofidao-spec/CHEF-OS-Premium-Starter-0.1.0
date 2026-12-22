@@ -36,28 +36,31 @@ fun StockScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
             )
         }
         if (user.can(Permission.MANAGE_MASTER)) item { TextButton(onClick = { addingLocation = true }) { Text("＋ Lokasi baru") } }
-        if (ingredients.isEmpty()) item { EmptyState("Tambahkan bahan baku terlebih dahulu.") }
+        if (canAdjust && ingredients.isNotEmpty()) item {
+            FormNote("Tambah stok: barang masuk di luar pesanan. Hitung ulang: samakan catatan dengan jumlah fisik.")
+        }
+        if (ingredients.isEmpty()) item { EmptyState("Belum ada bahan. Buka tab Bahan untuk menambahkan.") }
         items(ingredients, key = { it.id }) { item ->
             val own = batches.filter { it.ingredientId == item.id }
             val quantity = onHand[item.id] ?: 0.0
             InfoCard(
                 title = item.name,
                 lines = listOf("Tersedia ${Input.quantity(quantity)} ${item.baseUnit}") + own.map { batch ->
-                    "• ${Input.quantity(batch.quantityRemaining)} ${item.baseUnit} @${names[batch.locationId] ?: "?"}" +
-                        (batch.expiryEpochDay?.let { " • exp ${Input.displayDate(it)}" } ?: "") + " • ${batch.reference}"
+                    "• ${Input.quantity(batch.quantityRemaining)} ${item.baseUnit} di ${names[batch.locationId] ?: "?"}" +
+                        (batch.expiryEpochDay?.let { " • kedaluwarsa ${Input.displayDate(it)}" } ?: "") + " • ${batch.reference}"
                 },
-                badge = if (quantity < item.parLevelBaseUnits) "DI BAWAH PAR" else null,
+                badge = if (quantity < item.parLevelBaseUnits) "Stok menipis" else null,
                 badgeColor = Warning
             ) {
                 if (canAdjust) {
-                    TextButton(onClick = { opening = item }) { Text("Stok awal") }
-                    TextButton(onClick = { counting = item }) { Text("Opname") }
+                    TextButton(onClick = { opening = item }) { Text("Tambah stok") }
+                    TextButton(onClick = { counting = item }) { Text("Hitung ulang") }
                 }
-                if (locations.size > 1 && quantity > 0) TextButton(onClick = { transferring = item }) { Text("Transfer") }
+                if (locations.size > 1 && quantity > 0) TextButton(onClick = { transferring = item }) { Text("Pindahkan") }
             }
         }
-        item { SectionTitle("Pergerakan terakhir") }
-        if (movements.isEmpty()) item { EmptyState("Belum ada pergerakan stok.") }
+        item { SectionTitle("Riwayat stok") }
+        if (movements.isEmpty()) item { EmptyState("Belum ada riwayat stok.") }
         items(movements, key = { "m${it.id}" }) { movement ->
             val name = ingredients.firstOrNull { it.id == movement.ingredientId }?.name ?: "Bahan"
             InfoCard(
@@ -82,7 +85,7 @@ fun StockScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
         var expiry by remember { mutableStateOf("") }
         var location by remember { mutableStateOf<LocationEntity?>(null) }
         val place = location ?: locations.firstOrNull()
-        FormDialog("Stok awal: ${item.name}", { opening = null }, {
+        FormDialog("Tambah stok: ${item.name}", { opening = null }, {
             repo.addOpeningStock(item.id, Input.positive(quantity, "Jumlah"), Input.epochDay(expiry), place?.id ?: DEFAULT_LOCATION_ID)
         }) {
             Field(quantity, { quantity = it }, "Jumlah (${item.baseUnit})", number = true)
@@ -95,7 +98,7 @@ fun StockScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
         var location by remember { mutableStateOf<LocationEntity?>(null) }
         val place = location ?: locations.firstOrNull()
         val recorded = batches.filter { it.ingredientId == item.id && it.locationId == place?.id }.sumOf { it.quantityRemaining }
-        FormDialog("Stock opname: ${item.name}", { counting = null }, {
+        FormDialog("Hitung ulang: ${item.name}", { counting = null }, {
             repo.stockCount(item.id, Input.nonNegative(counted, "Hasil hitung"), place?.id ?: DEFAULT_LOCATION_ID)
         }) {
             Picker("Lokasi", locations, place, { it.name }) { location = it }
@@ -107,7 +110,7 @@ fun StockScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
         var quantity by remember { mutableStateOf("") }
         var from by remember { mutableStateOf<LocationEntity?>(null) }
         var to by remember { mutableStateOf<LocationEntity?>(null) }
-        FormDialog("Transfer: ${item.name}", { transferring = null }, {
+        FormDialog("Pindahkan: ${item.name}", { transferring = null }, {
             repo.transfer(
                 item.id, Input.positive(quantity, "Jumlah"),
                 requireNotNull(from) { "Pilih lokasi asal." }.id, requireNotNull(to) { "Pilih lokasi tujuan." }.id

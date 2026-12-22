@@ -71,11 +71,11 @@ class EndToEndTest {
         type("Nama bahan", "Ayam")
         type("Harga beli (Rp)", "60000")
         save()
-        waitFor("par 0 g")
+        waitFor("stok minimum 0 g")
 
         stage = "opening the stock tab"
         compose.onNode(hasText("Stok") and !hasTestTag("nav_Inventory")).performClick()
-        tap("Stok awal")
+        tap("Tambah stok")
         type("Jumlah (g)", "1000")
         save()
         waitFor("Tersedia 1.000 g")

@@ -36,7 +36,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
             items(users, key = { "u${it.id}" }) { account ->
                 InfoCard(
                     account.name, listOf(Role.valueOf(account.role).label),
-                    badge = if (account.active) "AKTIF" else "NONAKTIF"
+                    badge = if (account.active) "Aktif" else "Nonaktif"
                 ) {
                     TextButton(onClick = { resetting = account }) { Text("Reset PIN") }
                     if (account.id != user.userId) TextButton(onClick = { toggling = account }) {
@@ -50,7 +50,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
             item { PrimaryButton("Catat shift") { addingShift = true } }
             items(shifts.take(30), key = { "s${it.id}" }) { shift ->
                 InfoCard(
-                    "${shift.personName} • ${Input.date(shift.epochDay)}",
+                    "${shift.personName} • ${Input.displayDate(shift.epochDay)}",
                     listOf("${shift.station} • ${Input.quantity(shift.hours)} jam • ${Input.rupiah(shift.hours * shift.hourlyRateRupiah)}")
                 ) { TextButton(onClick = { deletingShift = shift }) { Text("Hapus", color = Negative) } }
             }
@@ -61,7 +61,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
         items(training, key = { "t${it.id}" }) {
             InfoCard(
                 "${it.personName} • ${it.topic}",
-                listOfNotNull("${Input.date(it.epochDay)} • pelatih ${it.trainer}", it.notes.ifBlank { null })
+                listOfNotNull("${Input.displayDate(it.epochDay)} • pelatih ${it.trainer}", it.notes.ifBlank { null })
             )
         }
     }
@@ -107,14 +107,14 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
             )
         }) {
             Field(person, { person = it }, "Nama")
-            Field(station, { station = it }, "Station")
+            Field(station, { station = it }, "Bagian dapur")
             DateField(date, { date = it }, "Tanggal")
             Field(hours, { hours = it }, "Jam kerja", number = true)
             Field(rate, { rate = it.filter(Char::isDigit) }, "Upah per jam (Rp)", number = true)
         }
     }
     deletingShift?.let { shift ->
-        ConfirmDialog("Hapus shift", "${shift.personName} ${Input.date(shift.epochDay)}", { deletingShift = null }) {
+        ConfirmDialog("Hapus shift", "${shift.personName} ${Input.displayDate(shift.epochDay)}", { deletingShift = null }, confirmLabel = "Hapus") {
             repo.deleteShift(shift)
         }
     }
