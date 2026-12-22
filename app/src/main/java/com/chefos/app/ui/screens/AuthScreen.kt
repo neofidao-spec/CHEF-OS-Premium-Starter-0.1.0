@@ -1,5 +1,6 @@
 package com.chefos.app.ui.screens
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,10 +33,10 @@ fun AuthScreen(repo: KitchenRepository, auth: AuthRepository, onSignedIn: (UserS
             Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("CHEF OS", color = Champagne, fontSize = 12.sp, letterSpacing = 3.sp)
-            Text("Memuat data dapur…", color = TextPrimary, fontSize = 20.sp)
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Champagne)
-            Text("Menyiapkan akun dan data lokal.", color = TextMuted, fontSize = 12.sp)
+            Text("CHEF OS", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, letterSpacing = 3.sp)
+            Text("Memuat data dapur…", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp)
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
+            Text("Menyiapkan akun dan data lokal.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         }
         return
     }
@@ -73,24 +74,23 @@ fun AuthScreen(repo: KitchenRepository, auth: AuthRepository, onSignedIn: (UserS
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("CHEF OS", color = Champagne, fontSize = 12.sp, letterSpacing = 3.sp)
-            Text("Kitchen operations, in control.", color = TextPrimary, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
-            Text("Ruang kerja operasional dapur yang tertata.", color = TextMuted, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+            Text("CHEF OS", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, letterSpacing = 3.sp)
+            Text("Dapur rapi, kerja lebih ringan.", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall)
+            Text("Resep, stok, dan tugas dapur dalam satu aplikasi.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
-            color = Panel,
-            border = BorderStroke(1.dp, OutlineSubtle)
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (users.isEmpty()) {
-                    Text("PENYIAPAN AWAL", color = Champagne, fontSize = 11.sp, letterSpacing = 1.5.sp)
-                    Text("Akun admin pertama", color = TextPrimary, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
-                    Text("Catat PIN ini. PIN admin yang hilang tidak bisa dipulihkan.", color = TextMuted, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    Text("Akun admin pertama", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge)
+                    Text("Catat PIN ini. PIN admin yang hilang tidak bisa dipulihkan.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     Field(name, { name = it }, "Nama")
                     Field(pin, { pin = it }, "PIN (6–8 digit)", secret = true)
                     Field(repeat, { repeat = it }, "Ulangi PIN", secret = true)
@@ -98,8 +98,7 @@ fun AuthScreen(repo: KitchenRepository, auth: AuthRepository, onSignedIn: (UserS
                         if (pin != repeat) error = "PIN tidak sama." else submit { auth.createFirstAdmin(name, pin) }
                     }
                 } else {
-                    Text("AKSES TIM", color = Champagne, fontSize = 11.sp, letterSpacing = 1.5.sp)
-                    Text("Selamat datang", color = TextPrimary, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+                    Text("Selamat datang", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge)
                     Picker("Pengguna", active, account, { "${it.name} (${Role.valueOf(it.role).label})" }) { selected = it }
                     Field(pin, { pin = it }, "PIN", secret = true)
                     PrimaryButton("Masuk", enabled = !busy && account != null) {
@@ -109,6 +108,6 @@ fun AuthScreen(repo: KitchenRepository, auth: AuthRepository, onSignedIn: (UserS
                 error?.let { Text(it, color = Negative, fontSize = 12.sp) }
             }
         }
-        Text("Data dapur disimpan secara lokal di perangkat ini.", color = TextMuted, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+        Text("Data dapur disimpan secara lokal di perangkat ini.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
     }
 }

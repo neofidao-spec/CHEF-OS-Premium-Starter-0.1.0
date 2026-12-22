@@ -1,43 +1,39 @@
 package com.chefos.app.ui
 
-import androidx.compose.ui.graphics.Color
 import com.chefos.app.data.MovementType
 import com.chefos.app.data.OrderStatus
 import com.chefos.app.data.WasteStatus
-import com.chefos.app.ui.theme.Info
-import com.chefos.app.ui.theme.Negative
-import com.chefos.app.ui.theme.Neutral
-import com.chefos.app.ui.theme.Positive
-import com.chefos.app.ui.theme.Warning
 
 /**
  * Stored codes stay stable (they are in databases and backups); this is the only place that
- * turns them into Indonesian words and colours for the screen.
+ * turns them into Indonesian words and tones for the screen.
  */
-data class StatusLabel(val text: String, val color: Color)
+enum class Tone { INFO, POSITIVE, WARNING, NEGATIVE, NEUTRAL }
+
+data class StatusLabel(val text: String, val tone: Tone)
 
 object Labels {
     fun order(status: String) = when (status) {
-        OrderStatus.OPEN -> StatusLabel("Terbuka", Info)
-        OrderStatus.RECEIVED -> StatusLabel("Diterima", Positive)
-        OrderStatus.CANCELLED -> StatusLabel("Dibatalkan", Neutral)
-        else -> StatusLabel(status, Neutral)
+        OrderStatus.OPEN -> StatusLabel("Terbuka", Tone.INFO)
+        OrderStatus.RECEIVED -> StatusLabel("Diterima", Tone.POSITIVE)
+        OrderStatus.CANCELLED -> StatusLabel("Dibatalkan", Tone.NEUTRAL)
+        else -> StatusLabel(status, Tone.NEUTRAL)
     }
 
     fun waste(status: String) = when (status) {
-        WasteStatus.PENDING -> StatusLabel("Menunggu", Warning)
-        WasteStatus.REJECTED -> StatusLabel("Ditolak", Negative)
-        else -> StatusLabel("Disetujui", Positive)
+        WasteStatus.PENDING -> StatusLabel("Menunggu", Tone.WARNING)
+        WasteStatus.REJECTED -> StatusLabel("Ditolak", Tone.NEGATIVE)
+        else -> StatusLabel("Disetujui", Tone.POSITIVE)
     }
 
     fun movement(type: String) = when (runCatching { MovementType.valueOf(type) }.getOrNull()) {
-        MovementType.OPENING -> StatusLabel("Stok awal", Info)
-        MovementType.RECEIPT -> StatusLabel("Penerimaan", Positive)
-        MovementType.PRODUCTION -> StatusLabel("Produksi", Neutral)
-        MovementType.WASTE -> StatusLabel("Waste", Negative)
-        MovementType.ADJUSTMENT -> StatusLabel("Opname", Warning)
-        MovementType.TRANSFER -> StatusLabel("Transfer", Info)
-        null -> StatusLabel(type, Neutral)
+        MovementType.OPENING -> StatusLabel("Stok awal", Tone.INFO)
+        MovementType.RECEIPT -> StatusLabel("Penerimaan", Tone.POSITIVE)
+        MovementType.PRODUCTION -> StatusLabel("Produksi", Tone.NEUTRAL)
+        MovementType.WASTE -> StatusLabel("Waste", Tone.NEGATIVE)
+        MovementType.ADJUSTMENT -> StatusLabel("Opname", Tone.WARNING)
+        MovementType.TRANSFER -> StatusLabel("Transfer", Tone.INFO)
+        null -> StatusLabel(type, Tone.NEUTRAL)
     }
 
     /** Ingredient categories. Older data stored English names; they are shown in Indonesian. */

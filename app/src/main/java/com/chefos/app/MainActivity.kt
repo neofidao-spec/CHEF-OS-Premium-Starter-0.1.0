@@ -33,10 +33,10 @@ class MainActivity : ComponentActivity() {
     val session: SessionViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The app is always dark: light system-bar icons on a transparent bar, on every Android version.
+        // Transparent system bars whose icons follow the phone's light or dark setting.
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
         val database = ChefDatabase.getInstance(applicationContext)

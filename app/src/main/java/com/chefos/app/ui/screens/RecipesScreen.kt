@@ -25,10 +25,7 @@ fun RecipesScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier
     var deleting by remember { mutableStateOf<RecipeEntity?>(null) }
 
     ScreenList(modifier) {
-        item { Header("COSTING", "Resep", "Biaya teoretis memakai harga bahan terbaru") }
-        item { SectionTitle("RINGKASAN RESEP") }
-        item { InfoCard("Katalog resep", listOf("${recipes.size} resep tersimpan", "${items.size} baris bahan aktif", if (canEdit) "Mode pengelolaan resep aktif" else "Akses lihat resep"), badge = if (recipes.isEmpty()) "BELUM ADA DATA" else "AKTIF") }
-        item { SectionTitle("DAFTAR RESEP") }
+        item { Header("Resep", "Biaya teoretis memakai harga bahan terbaru") }
         if (canEdit) item { PrimaryButton("+  Buat resep", enabled = ingredients.isNotEmpty()) { adding = true } }
         if (ingredients.isEmpty()) item { EmptyState("Tambahkan bahan baku di Inventory terlebih dahulu.") }
         else if (recipes.isEmpty()) item { EmptyState("Belum ada resep standar.") }
@@ -99,7 +96,7 @@ private fun RecipeDialog(
         Field(name, { name = it }, "Nama resep")
         Field(portions, { portions = it }, "Jumlah porsi", number = true)
         Field(price, { price = it.filter(Char::isDigit) }, "Harga jual per porsi (opsional)", number = true)
-        SectionTitle("BAHAN")
+        SectionTitle("Bahan")
         lines.forEachIndexed { index, line ->
             val item = ingredients.firstOrNull { it.id == line.ingredientId }
             TextButton(onClick = { lines = lines.filterIndexed { i, _ -> i != index } }) {

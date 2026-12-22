@@ -22,9 +22,7 @@ fun SalesScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     var deleting by remember { mutableStateOf<SaleEntity?>(null) }
 
     ScreenList(modifier) {
-        item { Header("PENJUALAN", "Penjualan", "Penjualan tidak memotong stok; stok berkurang lewat produksi") }
-        item { InfoCard("Ikhtisar 30 hari", listOf("${sales.count { it.epochDay >= repo.today() - 29 }} transaksi tercatat", "${Input.quantity(sales.filter { it.epochDay >= repo.today() - 29 }.sumOf { it.portions })} porsi terjual", "Pendapatan ${Input.rupiah(sales.filter { it.epochDay >= repo.today() - 29 }.sumOf { it.portions * it.pricePerPortionRupiah })}"), badge = "30 HARI") }
-        item { SectionTitle("RIWAYAT PENJUALAN") }
+        item { Header("Penjualan", "Penjualan tidak memotong stok; stok berkurang lewat produksi") }
         item { PrimaryButton("+  Catat penjualan", enabled = recipes.isNotEmpty()) { adding = true } }
         if (sales.isEmpty()) item { EmptyState("Belum ada penjualan.") }
         items(sales.take(60), key = { it.id }) { sale ->
@@ -89,7 +87,7 @@ fun PerformanceScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     fun percent(value: Double?) = value?.let { "${Input.quantity(it)}%" } ?: "—"
 
     ScreenList(modifier) {
-        item { Header("KINERJA", "Kinerja", "30 hari terakhir • sejak ${Input.date(fromDay)}") }
+        item { Header("Kinerja", "30 hari terakhir • sejak ${Input.date(fromDay)}") }
         item {
             InfoCard(
                 "Food cost",
@@ -111,7 +109,7 @@ fun PerformanceScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
                 )
             )
         }
-        item { SectionTitle("PEMAKAIAN BAHAN") }
+        item { SectionTitle("Pemakaian bahan") }
         if (usage.isEmpty()) item { EmptyState("Belum ada pemakaian atau penjualan pada periode ini.") }
         items(usage, key = { "use${it.ingredientId}" }) {
             val item = byId[it.ingredientId]
@@ -123,7 +121,7 @@ fun PerformanceScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
                 )
             )
         }
-        item { SectionTitle("MARGIN MENU") }
+        item { SectionTitle("Margin menu") }
         items(recipes, key = { "menu${it.id}" }) { recipe ->
             val cost = Summaries.recipeCost(recipe, items, byId)
             if (cost != null && recipe.sellingPriceRupiah > 0) {

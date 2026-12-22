@@ -1,5 +1,6 @@
 package com.chefos.app.ui.screens
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,11 +32,9 @@ fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modi
     }
 
     ScreenList(modifier) {
-        item { Header("MASTER DATA", "Bahan baku", "${ingredients.size} bahan terdaftar • tersimpan di perangkat") }
-        item { InfoCard("Katalog bahan", listOf("${ingredients.size} bahan terdaftar", "${ingredients.map { it.category }.distinct().size} kategori bahan", "${ingredients.count { it.parLevelBaseUnits > 0 }} bahan memiliki par level"), badge = "KATALOG") }
+        item { Header("Bahan baku", "${ingredients.size} bahan terdaftar • tersimpan di perangkat") }
         item { Field(search, { search = it }, "Cari bahan baku") }
-        item { SectionTitle("HASIL BAHAN BAKU") }
-        item { Text("${filteredIngredients.size} bahan ditemukan", color = com.chefos.app.ui.theme.TextMuted) }
+        item { Text("${filteredIngredients.size} bahan ditemukan", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (canEdit) item { PrimaryButton("+  Tambah bahan baku") { adding = true } }
         if (filteredIngredients.isEmpty()) item {
             EmptyState(

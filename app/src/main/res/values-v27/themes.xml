@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.ChefOS" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/chef_ink</item>
-        <item name="android:colorBackground">@color/chef_ink</item>
-        <item name="android:colorAccent">@color/chef_champagne</item>
+        <item name="android:windowBackground">@color/chef_background</item>
+        <item name="android:colorBackground">@color/chef_background</item>
+        <item name="android:colorAccent">@color/chef_primary</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightStatusBar">@bool/chef_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/chef_light_bars</item>
     </style>
 </resources>

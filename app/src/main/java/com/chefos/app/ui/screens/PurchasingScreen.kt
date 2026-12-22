@@ -1,5 +1,6 @@
 package com.chefos.app.ui.screens
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -12,7 +13,6 @@ import com.chefos.app.domain.common.Input
 import com.chefos.app.ui.Labels
 import com.chefos.app.ui.components.*
 import com.chefos.app.ui.theme.Negative
-import com.chefos.app.ui.theme.TextMuted
 
 @Composable
 fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier = Modifier) {
@@ -31,20 +31,17 @@ fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
     var deletingSupplier by remember { mutableStateOf<SupplierEntity?>(null) }
 
     ScreenList(modifier) {
-        item { Header("PEMBELIAN", "Pesanan", "${suppliers.size} supplier • ${orders.count { it.status == OrderStatus.OPEN }} PO terbuka") }
-        item { InfoCard("Ikhtisar pengadaan", listOf("${suppliers.size} supplier terdaftar", "${orders.count { it.status == OrderStatus.OPEN }} purchase order terbuka", "${orders.count { it.status != OrderStatus.OPEN }} pesanan selesai atau dibatalkan", "${lines.count { it.receivedQuantity < it.quantity }} baris menunggu penerimaan"), badge = "PROCUREMENT") }
-        item { SectionTitle("AKSI PENGADAAN") }
+        item { Header("Pesanan", "${suppliers.size} supplier • ${orders.count { it.status == OrderStatus.OPEN }} PO terbuka") }
         if (canBuy) item { PrimaryButton("+  Tambah supplier") { addingSupplier = true } }
         if (canBuy) item { PrimaryButton("+  Buat purchase order", enabled = suppliers.isNotEmpty() && ingredients.isNotEmpty()) { addingOrder = true } }
         if (suppliers.isEmpty()) item { EmptyState("Belum ada supplier. Tambahkan supplier terlebih dahulu untuk membuat pesanan.") }
         if (canBuy) {
-            item { SectionTitle("SUPPLIER") }
-            if (suppliers.isEmpty()) item { Text("Belum ada supplier.", color = TextMuted) }
+            item { SectionTitle("Supplier") }
+            if (suppliers.isEmpty()) item { Text("Belum ada supplier.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(suppliers, key = { "s${it.id}" }) { supplier ->
                 InfoCard(
                     supplier.name,
                     listOfNotNull(supplier.phone.ifBlank { null }).ifEmpty { listOf("Telepon belum diisi") },
-                    badge = "SUPPLIER"
                 ) {
                     TextButton(onClick = { editingSupplier = supplier }) { Text("Ubah") }
                     TextButton(onClick = { deletingSupplier = supplier }) { Text("Hapus", color = Negative) }

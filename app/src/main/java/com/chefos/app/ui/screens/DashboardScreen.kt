@@ -7,14 +7,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.chefos.app.data.AuthRepository
 import com.chefos.app.data.KitchenRepository
@@ -54,60 +54,87 @@ fun DashboardScreen(
     var changingPin by remember { mutableStateOf(false) }
     val today = repo.today()
 
+    val stockAlert = lowStock.isNotEmpty() || expiring.isNotEmpty()
+    val taskAlert = openTasks + pendingWaste > 0
+
     ScreenList(modifier) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                ExecutiveHero(
-                    title = "Ringkasan dapur",
-                    subtitle = "${Input.displayDate(today)} • ${user.name}",
-                    identity = user.role.label
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Header("Ringkasan dapur", "Halo, ${user.name} • ${user.role.label} • ${Input.displayDate(today)}")
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                    horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = { changingPin = true }) { Text("Ganti PIN", color = Champagne) }
-                    TextButton(onClick = onLogout) { Text("Keluar", color = TextMuted) }
+                    TextButton(onClick = { changingPin = true }) { Text("Ganti PIN") }
+                    TextButton(onClick = onLogout) { Text("Keluar") }
                 }
             }
         }
-        item { SectionTitle("AKSES CEPAT") }
+        item { SectionTitle("Perlu perhatian") }
+        item {
+            InfoCard(
+                title = "Stok bahan",
+                lines = listOf(
+                    "${lowStock.size} bahan di bawah stok minimum",
+                    "${expiring.size} batch kedaluwarsa ≤ 7 hari atau sudah lewat"
+                ),
+                badge = if (stockAlert) "Perlu cek" else "Aman",
+                badgeColor = if (stockAlert) Warning else Positive,
+                onClick = { onOpen("Inventory") }
+            )
+        }
+        item {
+            InfoCard(
+                title = "Tugas hari ini",
+                lines = listOf(
+                    if (openTasks == 0) "Semua tugas sudah selesai" else "$openTasks tugas belum selesai",
+                    if (pendingWaste == 0) "Tidak ada waste menunggu persetujuan" else "$pendingWaste waste menunggu persetujuan"
+                ),
+                badge = if (taskAlert) "Kerjakan" else "Aman",
+                badgeColor = if (taskAlert) Warning else Positive,
+                onClick = { onOpen("Tasks") }
+            )
+        }
+        item { SectionTitle("Menu cepat") }
         item {
             ShortcutRow(
                 items = listOf(
-                    Triple("Resep", "Resep standar dan biaya per porsi", Icons.Outlined.MenuBook),
-                    Triple("Stok", "Bahan, batch, dan penugasan", Icons.Outlined.Inventory2),
-                    Triple("Laporan", if (finance) "Analitik dan penjualan" else "Laporan operasional", Icons.Outlined.Description)
+                    Triple("Resep", "Biaya per porsi", Icons.Outlined.MenuBook),
+                    Triple("Stok", "Bahan dan pembelian", Icons.Outlined.Inventory2),
+                    Triple("Tugas", "Prep dan produksi", Icons.Outlined.TaskAlt),
+                    Triple("Laporan", if (finance) "Penjualan dan kinerja" else "Operasional", Icons.Outlined.Assessment)
                 ),
                 tags = mapOf(
                     "Resep" to "shortcut_resep",
                     "Stok" to "shortcut_stok",
                     "Laporan" to "shortcut_reports"
                 ),
-                onClick = { route ->
-                    when (route) {
-                        "Resep" -> onOpen("Recipes")
-                        "Stok" -> onOpen("Inventory")
-                        "Laporan" -> onOpen("Reports")
-                        else -> onOpen("Tasks")
-                    }
+                onClick = { label ->
+                    onOpen(
+                        when (label) {
+                            "Resep" -> "Recipes"
+                            "Stok" -> "Inventory"
+                            "Laporan" -> "Reports"
+                            else -> "Tasks"
+                        }
+                    )
                 }
             )
         }
-        item { SectionTitle("IKHTISAR DAPUR") }
+        item { SectionTitle("Angka penting") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricCard(
                     label = "Bahan baku",
                     value = ingredients.size.toString(),
-                    note = "Master data terdaftar",
+                    note = "Terdaftar",
                     modifier = Modifier.weight(1f)
                 )
                 MetricCard(
                     label = "Resep standar",
                     value = recipes.size.toString(),
-                    note = "Resep tersimpan",
+                    note = "Tersimpan",
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -129,36 +156,6 @@ fun DashboardScreen(
                     )
                 }
             }
-        }
-        item { SectionTitle("TINDAKAN YANG PERLU DIPERHATIKAN") }
-        item {
-            InfoCard(
-                title = "Kondisi persediaan",
-                lines = listOf(
-                    "${lowStock.size} bahan berada di bawah par level",
-                    "${expiring.size} batch kedaluwarsa dalam 7 hari atau sudah lewat"
-                ),
-                badge = if (lowStock.isNotEmpty() || expiring.isNotEmpty()) "PERLU CEK" else "TERKENDALI",
-                badgeColor = if (lowStock.isNotEmpty() || expiring.isNotEmpty()) Warning else Positive
-            )
-        }
-        item {
-            InfoCard(
-                title = "Tugas operasional",
-                lines = listOf(
-                    if (openTasks == 0) "Semua tugas sudah diselesaikan" else "$openTasks tugas belum selesai",
-                    if (pendingWaste == 0) "Tidak ada pengajuan waste menunggu" else "$pendingWaste pengajuan waste menunggu keputusan"
-                ),
-                badge = if (openTasks + pendingWaste > 0) "TINDAKAN" else "AMAN",
-                badgeColor = if (openTasks + pendingWaste > 0) Warning else Positive
-            )
-        }
-        item {
-            HelperCard(
-                title = "Data dan keselamatan",
-                text = "Semua data tersimpan di ponsel. Riwayat mencatat siapa yang menulis dan kapan. " +
-                    "Data bisa diekspor atau dibulatkan melalui Laporan, dan backup dapat dienkripsi dengan kata sandi."
-            )
         }
     }
 

@@ -1,5 +1,6 @@
 package com.chefos.app.ui.screens
 
+import androidx.compose.material3.MaterialTheme
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,7 +17,6 @@ import com.chefos.app.domain.auth.Permission
 import com.chefos.app.domain.auth.UserSession
 import com.chefos.app.domain.common.Input
 import com.chefos.app.ui.components.*
-import com.chefos.app.ui.theme.Champagne
 import com.chefos.app.ui.theme.Warning
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -87,7 +87,7 @@ fun ReportsScreen(
     val expiring = Summaries.expiring(batches, repo.today())
 
     ScreenList(modifier) {
-        item { Header("REPORTS", "Laporan", "Periode 30 hari terakhir • data aktual di perangkat ini") }
+        item { Header("Laporan", "Periode 30 hari terakhir • data aktual di perangkat ini") }
         if (finance) item {
             InfoCard(
                 "Ringkasan",
@@ -98,14 +98,12 @@ fun ReportsScreen(
                 )
             )
         }
-        item { SectionTitle("PRIORITAS OPERASIONAL") }
-        item { InfoCard("Tindakan yang perlu ditinjau", listOf("${low.size} bahan berada di bawah par level", "${expiring.size} batch perlu pemeriksaan kedaluwarsa", "${audit.size} aktivitas audit terbaru tersedia"), badge = if (low.isEmpty() && expiring.isEmpty()) "TERKENDALI" else "TINJAU") }
-        item { SectionTitle("PERLU DIBELI (DI BAWAH PAR)") }
+        item { SectionTitle("Perlu dibeli") }
         if (low.isEmpty()) item { EmptyState("Semua bahan memenuhi par level.") }
         items(low, key = { "low${it.first.id}" }) { (item, shortfall) ->
             InfoCard(item.name, listOf("Kurang ${Input.quantity(shortfall)} ${item.baseUnit}"), badge = "PAR", badgeColor = Warning)
         }
-        item { SectionTitle("KEDALUWARSA ≤ 7 HARI") }
+        item { SectionTitle("Kedaluwarsa ≤ 7 hari") }
         if (expiring.isEmpty()) item { EmptyState("Tidak ada batch yang mendekati kedaluwarsa.") }
         items(expiring, key = { "exp${it.id}" }) { batch ->
             val item = ingredients.firstOrNull { it.id == batch.ingredientId }
@@ -117,14 +115,14 @@ fun ReportsScreen(
             )
         }
         if (finance) {
-            item { SectionTitle("DATA") }
-            item { PrimaryButton("Ekspor pergerakan stok (CSV)") { saveCsv.launch("chef-os-stok.csv") } }
+            item { SectionTitle("Data") }
+            item { SecondaryButton("Ekspor pergerakan stok (CSV)") { saveCsv.launch("chef-os-stok.csv") } }
             if (user.can(Permission.BACKUP_RESTORE)) {
-                item { PrimaryButton("Backup terenkripsi") { showExportPassword = true } }
-                item { PrimaryButton("Pulihkan dari backup") { openBackup.launch(arrayOf("*/*")) } }
+                item { SecondaryButton("Backup terenkripsi") { showExportPassword = true } }
+                item { SecondaryButton("Pulihkan dari backup") { openBackup.launch(arrayOf("*/*")) } }
             }
-            status?.let { message -> item { Text(message, color = Champagne) } }
-            item { SectionTitle("AUDIT TRAIL") }
+            status?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.primary) } }
+            item { SectionTitle("Riwayat aktivitas") }
             if (audit.isEmpty()) item { EmptyState("Belum ada aktivitas.") }
             items(audit, key = { "a${it.id}" }) {
                 InfoCard(it.action, listOf(it.detail, "${formatTime(it.atEpochMillis)} • ${it.actor}"))

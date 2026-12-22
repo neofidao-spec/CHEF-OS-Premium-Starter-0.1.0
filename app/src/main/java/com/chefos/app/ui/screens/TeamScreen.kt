@@ -29,10 +29,9 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
     var addingTraining by remember { mutableStateOf(false) }
 
     ScreenList(modifier) {
-        item { Header("TENAGA KERJA", "Tim", "${users.count { it.active }} akun aktif") }
-        item { InfoCard("Ikhtisar tim", listOf("${users.count { it.active }} akun aktif", "${users.count { !it.active }} akun nonaktif", "${shifts.size} catatan shift", "${training.size} catatan training"), badge = "TEAM OVERVIEW") }
+        item { Header("Tim", "${users.count { it.active }} akun aktif") }
         if (manageUsers) {
-            item { SectionTitle("PENGGUNA") }
+            item { SectionTitle("Pengguna") }
             item { PrimaryButton("+  Tambah pengguna") { addingUser = true } }
             items(users, key = { "u${it.id}" }) { account ->
                 InfoCard(
@@ -47,7 +46,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
             }
         }
         if (manageLabour) {
-            item { SectionTitle("SHIFT DAN BIAYA TENAGA KERJA") }
+            item { SectionTitle("Shift dan biaya tenaga kerja") }
             item { PrimaryButton("+  Catat shift") { addingShift = true } }
             items(shifts.take(30), key = { "s${it.id}" }) { shift ->
                 InfoCard(
@@ -56,7 +55,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
                 ) { TextButton(onClick = { deletingShift = shift }) { Text("Hapus", color = Negative) } }
             }
         }
-        item { SectionTitle("TRAINING") }
+        item { SectionTitle("Training") }
         if (canTrain) item { PrimaryButton("+  Catat training") { addingTraining = true } }
         if (training.isEmpty()) item { EmptyState("Belum ada catatan training.") }
         items(training, key = { "t${it.id}" }) {

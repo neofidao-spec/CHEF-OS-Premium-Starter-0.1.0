@@ -34,9 +34,7 @@ fun TaskListScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
 
     ScreenList(modifier) {
-        item { Header("TEAM OPERASIONAL", "Tugas", "${tasks.count { it.completedAtEpochMillis == null }} tugas belum selesai") }
-        item { InfoCard("Status tugas", listOf("${tasks.count { it.completedAtEpochMillis == null }} tugas terbuka", "${tasks.count { it.completedAtEpochMillis != null }} tugas selesai", "${tasks.count { it.completedAtEpochMillis == null && (it.dueEpochDay ?: Long.MAX_VALUE) < repo.today() }} tugas terlambat"), badge = "HARI INI") }
-        item { SectionTitle("DAFTAR TUGAS") }
+        item { Header("Tugas", "${tasks.count { it.completedAtEpochMillis == null }} tugas belum selesai") }
         item { PrimaryButton("+  Tambah tugas") { adding = true } }
         error?.let { message -> item { Text(message, color = Negative) } }
         if (tasks.isEmpty()) item { EmptyState("Belum ada tugas.") }
@@ -93,9 +91,7 @@ fun ProductionScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
     val forecast = Forecast.portions(sales.map { DailySale(it.recipeId, it.epochDay, it.portions) }, repo.today())
 
     ScreenList(modifier) {
-        item { Header("PRODUKSI", "Catat produksi", "Stok dipotong berdasarkan kedaluwarsa paling cepat (FEFO/FIFO)") }
-        item { InfoCard("Ringkasan produksi", listOf("${recipes.size} resep tersedia", "${history.size} catatan produksi tersimpan", "${forecast.size} resep memiliki estimasi kebutuhan hari ini"), badge = "FEFO / FIFO") }
-        item { SectionTitle("CATATAN PRODUKSI") }
+        item { Header("Catat produksi", "Stok dipotong berdasarkan kedaluwarsa paling cepat (FEFO/FIFO)") }
         item { PrimaryButton("+  Catat produksi", enabled = recipes.isNotEmpty()) { producing = true } }
         if (forecast.isNotEmpty()) item {
             InfoCard(
@@ -103,7 +99,7 @@ fun ProductionScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
                 forecast.mapNotNull { (recipeId, portions) ->
                     recipes.firstOrNull { it.id == recipeId }?.let { "• ${it.name}: ${Input.quantity(portions)} porsi" }
                 },
-                badge = "DARI PENJUALAN"
+                badge = "Dari penjualan"
             )
         }
         if (history.isEmpty()) item { EmptyState("Belum ada produksi. Buat resep dan isi stok terlebih dahulu.") }
@@ -132,7 +128,7 @@ fun ProductionScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
             val chosen = recipe
             val amount = Input.decimal(portions)
             if (chosen != null && amount != null && amount > 0) {
-                SectionTitle("LEMBAR PREP")
+                SectionTitle("Lembar prep")
                 items.filter { it.recipeId == chosen.id }.forEach { line ->
                     val item = ingredients.firstOrNull { it.id == line.ingredientId }
                     val needed = RecipeCosting.required(line.quantityBaseUnits, line.yieldPercent, chosen.portions, amount)
@@ -149,9 +145,7 @@ fun FoodSafetyScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
     var adding by remember { mutableStateOf(false) }
 
     ScreenList(modifier) {
-        item { Header("KEAMANAN MAKANAN", "Pemeriksaan", "${logs.count { !it.passed }} hasil di luar batas") }
-        item { InfoCard("Ringkasan keamanan", listOf("${logs.size} pemeriksaan tercatat", "${logs.count { it.passed }} hasil lolos", "${logs.count { !it.passed }} hasil perlu tindakan koreksi"), badge = if (logs.any { !it.passed }) "TINJAU" else "MONITOR") }
-        item { SectionTitle("RIWAYAT PEMERIKSAAN") }
+        item { Header("Pemeriksaan", "${logs.count { !it.passed }} hasil di luar batas") }
         item { PrimaryButton("+  Catat pemeriksaan") { adding = true } }
         if (logs.isEmpty()) item { EmptyState("Belum ada catatan suhu atau kebersihan.") }
         items(logs, key = { it.id }) {

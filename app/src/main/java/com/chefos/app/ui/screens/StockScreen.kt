@@ -30,15 +30,12 @@ fun StockScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
     ScreenList(modifier) {
         item {
             Header(
-                "INVENTORY", "Stok",
+                "Stok",
                 if (user.can(Permission.VIEW_FINANCE)) "Nilai stok ${Input.rupiah(Summaries.stockValue(batches))}"
                 else "${locations.size} lokasi penyimpanan"
             )
         }
-        item { SectionTitle("IKHTISAR PERSEDIAAN") }
-        item { InfoCard("Kontrol stok", listOf("${ingredients.size} bahan terdaftar", "${batches.size} batch persediaan", "${ingredients.count { (onHand[it.id] ?: 0.0) < it.parLevelBaseUnits }} bahan di bawah par level", "${locations.size} lokasi penyimpanan"), badge = "FEFO") }
         if (user.can(Permission.MANAGE_MASTER)) item { TextButton(onClick = { addingLocation = true }) { Text("＋ Lokasi baru") } }
-        item { SectionTitle("BAHAN & BATCH") }
         if (ingredients.isEmpty()) item { EmptyState("Tambahkan bahan baku terlebih dahulu.") }
         items(ingredients, key = { it.id }) { item ->
             val own = batches.filter { it.ingredientId == item.id }
@@ -59,7 +56,7 @@ fun StockScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
                 if (locations.size > 1 && quantity > 0) TextButton(onClick = { transferring = item }) { Text("Transfer") }
             }
         }
-        item { SectionTitle("PERGERAKAN TERAKHIR") }
+        item { SectionTitle("Pergerakan terakhir") }
         if (movements.isEmpty()) item { EmptyState("Belum ada pergerakan stok.") }
         items(movements, key = { "m${it.id}" }) { movement ->
             val name = ingredients.firstOrNull { it.id == movement.ingredientId }?.name ?: "Bahan"

@@ -129,7 +129,7 @@ class ScreenshotTour {
         dialog("task_form", "+  Tambah tugas")
         tapTab("Produksi")
         shot("production")
-        tapTab("Safety")
+        tapTab("Keamanan")
         shot("safety")
         dialog("safety_form", "+  Catat pemeriksaan")
         tapTab("Waste")
