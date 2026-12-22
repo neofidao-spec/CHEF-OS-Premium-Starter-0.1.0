@@ -26,7 +26,7 @@ fun RecipesScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier
 
     ScreenList(modifier) {
         item { Header("Resep", "Biaya teoretis memakai harga bahan terbaru") }
-        if (canEdit) item { PrimaryButton("+  Buat resep", enabled = ingredients.isNotEmpty()) { adding = true } }
+        if (canEdit) item { PrimaryButton("Buat resep", enabled = ingredients.isNotEmpty()) { adding = true } }
         if (ingredients.isEmpty()) item { EmptyState("Tambahkan bahan baku di Inventory terlebih dahulu.") }
         else if (recipes.isEmpty()) item { EmptyState("Belum ada resep standar.") }
         items(recipes, key = { it.id }) { recipe ->

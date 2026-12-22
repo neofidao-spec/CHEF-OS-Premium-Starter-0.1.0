@@ -32,8 +32,8 @@ fun PurchasingScreen(repo: KitchenRepository, user: UserSession, modifier: Modif
 
     ScreenList(modifier) {
         item { Header("Pesanan", "${suppliers.size} supplier • ${orders.count { it.status == OrderStatus.OPEN }} PO terbuka") }
-        if (canBuy) item { PrimaryButton("+  Tambah supplier") { addingSupplier = true } }
-        if (canBuy) item { PrimaryButton("+  Buat purchase order", enabled = suppliers.isNotEmpty() && ingredients.isNotEmpty()) { addingOrder = true } }
+        if (canBuy) item { PrimaryButton("Tambah supplier") { addingSupplier = true } }
+        if (canBuy) item { PrimaryButton("Buat purchase order", enabled = suppliers.isNotEmpty() && ingredients.isNotEmpty()) { addingOrder = true } }
         if (suppliers.isEmpty()) item { EmptyState("Belum ada supplier. Tambahkan supplier terlebih dahulu untuk membuat pesanan.") }
         if (canBuy) {
             item { SectionTitle("Supplier") }

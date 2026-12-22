@@ -94,14 +94,14 @@ fun AuthScreen(repo: KitchenRepository, auth: AuthRepository, onSignedIn: (UserS
                     Field(name, { name = it }, "Nama")
                     Field(pin, { pin = it }, "PIN (6–8 digit)", secret = true)
                     Field(repeat, { repeat = it }, "Ulangi PIN", secret = true)
-                    PrimaryButton("Buat akun admin", enabled = !busy) {
+                    PrimaryButton("Buat akun admin", enabled = !busy, icon = null) {
                         if (pin != repeat) error = "PIN tidak sama." else submit { auth.createFirstAdmin(name, pin) }
                     }
                 } else {
                     Text("Selamat datang", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge)
                     Picker("Pengguna", active, account, { "${it.name} (${Role.valueOf(it.role).label})" }) { selected = it }
                     Field(pin, { pin = it }, "PIN", secret = true)
-                    PrimaryButton("Masuk", enabled = !busy && account != null) {
+                    PrimaryButton("Masuk", enabled = !busy && account != null, icon = null) {
                         account?.let { user -> submit { auth.login(user.id, pin) } }
                     }
                 }

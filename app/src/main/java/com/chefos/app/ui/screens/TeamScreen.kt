@@ -32,7 +32,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
         item { Header("Tim", "${users.count { it.active }} akun aktif") }
         if (manageUsers) {
             item { SectionTitle("Pengguna") }
-            item { PrimaryButton("+  Tambah pengguna") { addingUser = true } }
+            item { PrimaryButton("Tambah pengguna") { addingUser = true } }
             items(users, key = { "u${it.id}" }) { account ->
                 InfoCard(
                     account.name, listOf(Role.valueOf(account.role).label),
@@ -47,7 +47,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
         }
         if (manageLabour) {
             item { SectionTitle("Shift dan biaya tenaga kerja") }
-            item { PrimaryButton("+  Catat shift") { addingShift = true } }
+            item { PrimaryButton("Catat shift") { addingShift = true } }
             items(shifts.take(30), key = { "s${it.id}" }) { shift ->
                 InfoCard(
                     "${shift.personName} • ${Input.date(shift.epochDay)}",
@@ -56,7 +56,7 @@ fun TeamScreen(repo: KitchenRepository, auth: AuthRepository, user: UserSession,
             }
         }
         item { SectionTitle("Training") }
-        if (canTrain) item { PrimaryButton("+  Catat training") { addingTraining = true } }
+        if (canTrain) item { PrimaryButton("Catat training") { addingTraining = true } }
         if (training.isEmpty()) item { EmptyState("Belum ada catatan training.") }
         items(training, key = { "t${it.id}" }) {
             InfoCard(

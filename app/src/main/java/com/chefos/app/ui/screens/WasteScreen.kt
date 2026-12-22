@@ -35,7 +35,7 @@ fun WasteScreen(repo: KitchenRepository, user: UserSession, modifier: Modifier =
                 if (finance) "Total disetujui ${Input.rupiah(total)}" else "Pengajuan menunggu persetujuan Chef atau Admin"
             )
         }
-        item { PrimaryButton("+  Catat waste", enabled = ingredients.isNotEmpty()) { adding = true } }
+        item { PrimaryButton("Catat waste", enabled = ingredients.isNotEmpty()) { adding = true } }
         if (waste.isEmpty()) item { EmptyState("Belum ada waste tercatat.") }
         items(waste, key = { it.id }) { entry ->
             InfoCard(

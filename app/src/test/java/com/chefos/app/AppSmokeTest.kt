@@ -46,7 +46,7 @@ class AppSmokeTest {
         tap("Keamanan")
         see("Pemeriksaan")
         tap("Waste")
-        see("+  Catat waste")
+        see("Catat waste")
         nav("Reports")
         see("Periode 30 hari terakhir • data aktual di perangkat ini")
         tap("Penjualan")

@@ -66,7 +66,7 @@ class EndToEndTest {
         waitFor("Ringkasan dapur")
 
         nav("Inventory")
-        tap("+  Tambah bahan baku")
+        tap("Tambah bahan baku")
         type("Nama bahan", "Ayam")
         type("Harga beli (Rp)", "60000")
         save()
@@ -80,7 +80,7 @@ class EndToEndTest {
         waitFor("Tersedia 1.000 g")
 
         nav("Recipes")
-        tap("+  Buat resep")
+        tap("Buat resep")
         type("Nama resep", "Ayam goreng")
         tap("Pilih…")
         tap("Ayam (g)")
@@ -91,7 +91,7 @@ class EndToEndTest {
 
         nav("Tasks")
         tap("Produksi")
-        tap("+  Catat produksi")
+        tap("Catat produksi")
         tap("Pilih…")
         tap("Ayam goreng")
         save()
@@ -102,7 +102,7 @@ class EndToEndTest {
 
         nav("Reports")
         tap("Penjualan")
-        tap("+  Catat penjualan")
+        tap("Catat penjualan")
         tap("Pilih…")
         tap("Ayam goreng")
         type("Porsi terjual", "10")

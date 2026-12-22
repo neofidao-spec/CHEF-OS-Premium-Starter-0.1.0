@@ -23,7 +23,7 @@ fun SalesScreen(repo: KitchenRepository, modifier: Modifier = Modifier) {
 
     ScreenList(modifier) {
         item { Header("Penjualan", "Penjualan tidak memotong stok; stok berkurang lewat produksi") }
-        item { PrimaryButton("+  Catat penjualan", enabled = recipes.isNotEmpty()) { adding = true } }
+        item { PrimaryButton("Catat penjualan", enabled = recipes.isNotEmpty()) { adding = true } }
         if (sales.isEmpty()) item { EmptyState("Belum ada penjualan.") }
         items(sales.take(60), key = { it.id }) { sale ->
             InfoCard(

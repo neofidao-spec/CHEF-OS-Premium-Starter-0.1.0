@@ -35,7 +35,7 @@ fun IngredientsScreen(repo: KitchenRepository, user: UserSession, modifier: Modi
         item { Header("Bahan baku", "${ingredients.size} bahan terdaftar • tersimpan di perangkat") }
         item { Field(search, { search = it }, "Cari bahan baku") }
         item { Text("${filteredIngredients.size} bahan ditemukan", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (canEdit) item { PrimaryButton("+  Tambah bahan baku") { adding = true } }
+        if (canEdit) item { PrimaryButton("Tambah bahan baku") { adding = true } }
         if (filteredIngredients.isEmpty()) item {
             EmptyState(
                 if (ingredients.isEmpty()) "Belum ada bahan baku. Tambahkan bahan pertama untuk memulai."
