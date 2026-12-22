@@ -34,7 +34,12 @@ class EndToEndTest {
     private fun tap(text: String) {
         stage = "tapping: $text"
         waitFor(text)
-        compose.onNodeWithText(text, substring = true).performScrollTo().performClick()
+        val node = compose.onNodeWithText(text, substring = true)
+        try {
+            node.performClick()
+        } catch (_: AssertionError) {
+            node.performScrollTo().performClick()
+        }
     }
 
     private fun type(label: String, value: String) {
